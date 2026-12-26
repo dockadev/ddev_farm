@@ -4,7 +4,7 @@ Farming and live market resource for FiveM (QBCore / QBX / ESX).
 Players harvest crops, sell to a dynamic market and level up their bargaining bonus.
 
 - Author: **dockadev**
-- Version: **1.1.0**
+- Version: **1.2.0**
 - Price: **Free** — full source, no escrow, no obfuscation
 - Source: **https://github.com/dockadev/ddev_farm**
 - UI languages: **English, Türkçe, Deutsch, Français, Italiano, Español**
@@ -14,6 +14,18 @@ audit and modify it. There is no asset protection, no license server and no phon
 call anywhere in the code.
 
 ---
+
+## Screenshots
+
+| Farm Panel | Market Prices & Sale Detail |
+| --- | --- |
+| ![Farm Panel](screenshots/farm-panel.png) | ![Market Prices And Sale Detail](screenshots/market.png) |
+
+| Harvest Progress & Streak Combo | Placement Tools |
+| --- | --- |
+| ![Harvest Progress And Skill Check](screenshots/harvest.png) | ![Placement Tools](screenshots/tools-panel.png) |
+
+> UI previews rendered from the resource's NUI with sample data (Afterglow UI).
 
 ## Features
 
@@ -25,6 +37,15 @@ call anywhere in the code.
   base price automatically.
 - **Player progression** — lifetime harvests unlock levels, each level adds a bargaining
   bonus to your sell price.
+- **Streak combo** — consecutive successful skill-check stages build a streak shown in the
+  harvest UI; from `Config.Streak.minStreak` it can grant bonus yield or a quality upgrade.
+  Canceling a harvest or idling too long breaks the streak.
+- **Crate packaging** — buy empty crates at the market, pack same-quality produce
+  (default 10 units) into a single crate item and sell it in bulk with a payout
+  multiplier and reduced price impact. Every value is tunable in `/farmadmin`.
+- **Nearest ripe plant finder** — the farm panel can point you to the closest
+  harvest-ready plant with a temporary route blip. Client-side only, no extra
+  server load.
 - **No-restart node placement tool (`/farmplace`)** — place single nodes or draw lines
   with spacing, height and rotation control, then apply them in-game.
 - **In-game admin panel (`/farmadmin`)** — market, harvest, minigame, world, progression,
@@ -56,9 +77,10 @@ skipped silently; everything else keeps working. You can also point
 
 1. Copy the `ddev_farm` folder into your resources directory.
 2. Add the item definitions below to `ox_inventory/data/items.lua`.
-3. Add images `apple.png`, `tomato.png`, `corn.png`, `orange.png` to
-   `ox_inventory/web/images/` (icons can also be taken from `ddev_farm/web/images`).
-4. `ensure ddev_farm` in `server.cfg` (after `oxmysql`, `ox_lib`, `ox_inventory`).
+3. Add images `apple.png`, `tomato.png`, `corn.png`, `orange.png` and
+   `empty_crate.png` to `ox_inventory/web/images/`
+   (icons can also be taken from `ddev_farm/web/images`).
+4. `ensure ddev_farm` in `server.cfg` (after `oxmysql`, `ox_lib`, `ox_inventory` and your framework: `qbx_core`, `qb-core` or `es_extended`).
 5. Start the server. Database tables are created automatically.
 
 ```lua
@@ -97,6 +119,25 @@ skipped silently; everything else keeps working. You can also point
     description = 'Orange picked in the orchard. Its quality determines the price.',
     client = { image = 'orange.png' },
 },
+
+-- Crate packaging (Config.Packaging)
+['empty_crate'] = {
+    label = 'Empty Crate',
+    weight = 500,
+    stack = true,
+    close = true,
+    description = 'An empty wooden crate. Pack produce into it at the market.',
+    client = { image = 'empty_crate.png' },
+},
+
+['farm_crate'] = {
+    label = 'Farm Crate',
+    weight = 8500,
+    stack = true,
+    close = true,
+    description = 'A crate of packed produce for bulk sale at the market.',
+    client = { image = 'empty_crate.png' },
+},
 ```
 
 > The repository holds the resource files at its root. Rename the downloaded folder to
@@ -111,9 +152,9 @@ skipped silently; everything else keeps working. You can also point
 | `/farmpanel` | Everyone | Player panel: level, bonus roadmap, recent sales, preferences |
 | `/farmadmin` | Admin | Config panel: market, harvest, minigame, world, progression, tools, setup, languages |
 | `/farmplace` | Admin | Node placement tool (Place / Line mode, ground snap, NPC position) |
-| `/farmpos <crop>` | Admin | Quick alternative: saves your current standing position to `farmpos_<crop>.lua` |
+| `/farmpos <crop>` | Admin | Quick alternative: saves your current standing position as a database node |
 
-### Admin access
+### Admin Access
 
 Access is checked in this order:
 
@@ -134,7 +175,7 @@ If your staff uses a different ACE, add its name to `Config.Admin.aces`.
 
 ---
 
-## Placement workflow
+## Placement Workflow
 
 1. Enable noclip or freecam yourself (the tool does not enable it).
 2. `/farmplace` → pick crop, mode, spacing, height and rotation → **Start Placement**.
@@ -143,7 +184,7 @@ If your staff uses a different ACE, add its name to `Config.Admin.aces`.
    immediately, no restart needed.
 5. Use the per-crop **Clear** button to reset a single crop.
 
-Points are stored in `farmpos_<crop>.lua`; they are applied automatically on boot.
+Points are stored in the `ddev_farm_nodes` database table and applied automatically on boot. On the first boot after the update, existing `farmpos_<crop>.lua` placements and the default `config/zones.lua` nodes are imported into the database, so nothing is lost and replacing the resource folder no longer deletes your placements.
 
 ---
 
@@ -164,7 +205,7 @@ Points are stored in `farmpos_<crop>.lua`; they are applied automatically on boo
 `/farmadmin → World → Interface Language` (a **server-wide** setting: it changes the
 language for every player).
 
-### Skill check engine
+### Skill Check Engine
 
 ```lua
 Config.SkillCheck.engine = 'custom' -- 'custom' | 'ox'
@@ -173,15 +214,14 @@ Config.SkillCheck.engine = 'custom' -- 'custom' | 'ox'
 - `custom` — the two-stage timing check shipped with the resource (default look)
 - `ox` — uses `lib.skillCheck` from ox_lib; difficulty and inputs come from `Config.SkillCheck.ox`
 
-### Support links
+### Support Links
 
 ```lua
 Config.Support = {
     discord = 'https://discord.gg/Gep3cg64q4',
-    store = '',   -- optional store link
 }
 ```
-Leave a field empty to hide its button. Discord link is shown in the admin sidebar.
+Leave `discord` empty to hide the link row. The link is shown in the admin sidebar.
 
 ---
 
@@ -198,6 +238,28 @@ Leave a field empty to hide its button. Discord link is shown in the admin sideb
 ---
 
 ## Changelog
+
+### 1.2.0
+
+- Framework detection is now lazy: `ddev_farm` works even when ensured before the framework resource
+- Harvest nodes are now stored in the `ddev_farm_nodes` database table instead of `farmpos_<crop>.lua` files; legacy files and the configured zones are imported automatically on first boot, and node keys stay stable when points are added or removed
+- Apply Nodes keeps the configured zones when no database placement exists for a crop
+- Remaining harvest charges are persisted in the database and survive restarts
+- Market sales now remove items before paying out, with the items restored if payment fails
+- Crop props despawn when the player moves out of render distance
+- Daily sell/harvest counters are flushed on resource stop
+- Discord webhook price-change message fixed (old/new prices were swapped); transaction reasons unified to English
+- Support Discord link is read from `Config.Support.discord` (empty hides it); removed the unused store field
+- ESC now closes the market panel; marker menu suppression fixed
+- Startup diagnostics are off by default (enable with convar `ddev_bridge_diagnostics=1`)
+- Default skill check engine is back to the custom timing check shown in the feature list
+- New streak combo: successful stages build a streak shown in the harvest progress UI and can grant bonus yield/quality (`Config.Streak`)
+- **Brand-new Afterglow UI — the GTA VI-era glow-up**: every screen now wears the neon Miami-sunset look — frosted midnight-glass panels, sunset-gradient buttons, glowing aqua accents, silky rounded corners and bold GTA-style display numbers, with clean flat lists instead of clunky boxes. Covers the harvest bar, skill-check, hints, market, admin panel (incl. Tools & Setup pages), farm panel, placement tools and marker menu; the floating marker menu skips blur on purpose so it stays buttery-smooth while you move.
+- Crop prop models that cannot be loaded (for example corn without the optional BzZz Addon Props pack) are reported once in the console and skipped instead of being retried; the other crops keep spawning normally
+- Placement tool: the Start Placement button now follows the selected crop color, with a contrast-safe text color on hover
+- Crate packaging: buy empty crates, pack same-quality produce into metadata crates and sell in bulk (`Config.Packaging`, editable in `/farmadmin` → Market)
+- The market NPC now opens the full Market panel directly when you press E (the old crop picker and small sell card were removed) — every crop's sale details and the crate packaging section are together in one place.
+- Nearest ripe plant finder in the farm panel with a temporary route blip (`Config.Finder`)
 
 ### 1.1.0
 

@@ -7,9 +7,12 @@ Locales = {
         harvesting = 'Hasat ediliyor',
         tooClose = 'Çok uzaksın.',
         notYourJob = 'Bu işi yapmak için yetkin yok.',
-        harvestCap = 'Gunluk hasat sinirina ulastin.',
+        harvestCap = 'Günlük hasat sınırına ulaştın.',
         inventoryFull = 'Envanterin dolu.',
         onCooldown = 'Bitki biraz daha dinlenmeli.',
+        finderFound = '%s: %d m',
+        finderNone = 'Şu an hasada hazır bitki yok.',
+        finderArrived = 'Bitkilere ulaştın.',
         notReady = 'Bu bitki henüz olgunlaşmadı.',
         canceled = 'Vazgeçildi.',
         skillcheckHint = '[E] Hasat Et',
@@ -41,7 +44,6 @@ Locales = {
         change = 'Değişim',
         basePrice = 'Temel Fiyat',
 
-        adminUsage = 'Kullanım: /ddev_farm <durum|fiyat|reset|sikestir>',
         marketStatus = 'Pazar Durumu',
     },
 
@@ -54,6 +56,9 @@ Locales = {
         harvestCap = 'You reached the daily harvest limit.',
         inventoryFull = 'Your inventory is full.',
         onCooldown = 'The plant needs to rest a little.',
+        finderFound = '%s: %d m',
+        finderNone = 'No ripe plants right now.',
+        finderArrived = 'You reached the plants.',
         notReady = 'This plant is not ripe yet.',
         canceled = 'Canceled.',
         skillcheckHint = '[E] Harvest',
@@ -85,7 +90,6 @@ Locales = {
         change = 'Change',
         basePrice = 'Base Price',
 
-        adminUsage = 'Usage: /ddev_farm <status|price|reset|simulate>',
         marketStatus = 'Market Status',
     },
 
@@ -98,6 +102,9 @@ Locales = {
         harvestCap = 'Du hast das tagesliche Erntelimit erreicht.',
         inventoryFull = 'Dein Inventar ist voll.',
         onCooldown = 'Die Pflanze muss sich kurz erholen.',
+        finderFound = '%s: %d m',
+        finderNone = 'Gerade keine reifen Pflanzen.',
+        finderArrived = 'Du hast die Pflanzen erreicht.',
         notReady = 'Diese Pflanze ist noch nicht reif.',
         canceled = 'Abgebrochen.',
         skillcheckHint = '[E] Ernten',
@@ -129,7 +136,6 @@ Locales = {
         change = 'Änderung',
         basePrice = 'Grundpreis',
 
-        adminUsage = 'Nutzung: /ddev_farm <status|price|reset|simulate>',
         marketStatus = 'Marktstatus',
     },
 
@@ -142,6 +148,9 @@ Locales = {
         harvestCap = 'Tu as atteint la limite de recolte quotidienne.',
         inventoryFull = 'Ton inventaire est plein.',
         onCooldown = 'La plante doit se reposer un peu.',
+        finderFound = '%s: %d m',
+        finderNone = 'Aucune plante mûre pour le moment.',
+        finderArrived = 'Tu es arrivé aux plantes.',
         notReady = 'Cette plante n\'est pas encore mûre.',
         canceled = 'Annulé.',
         skillcheckHint = '[E] Récolter',
@@ -173,7 +182,6 @@ Locales = {
         change = 'Variation',
         basePrice = 'Prix de Base',
 
-        adminUsage = 'Utilisation : /ddev_farm <status|price|reset|simulate>',
         marketStatus = 'État du Marché',
     },
 
@@ -186,6 +194,9 @@ Locales = {
         harvestCap = 'Hai raggiunto il limite giornaliero di raccolta.',
         inventoryFull = 'Il tuo inventario è pieno.',
         onCooldown = 'La pianta deve riposare un po\'.',
+        finderFound = '%s: %d m',
+        finderNone = 'Nessuna pianta matura al momento.',
+        finderArrived = 'Sei arrivato alle piante.',
         notReady = 'Questa pianta non è ancora matura.',
         canceled = 'Annullato.',
         skillcheckHint = '[E] Raccogli',
@@ -197,7 +208,7 @@ Locales = {
         harvested = '%s raccolto!',
 
         market = 'Mercato',
-        openMarket = 'Apri mercato',
+        openMarket = 'Apri il mercato',
         options = 'Opzioni',
         whatToSell = 'Cosa vuoi vendere?',
         marketTitle = 'Prezzi di Mercato',
@@ -217,7 +228,6 @@ Locales = {
         change = 'Variazione',
         basePrice = 'Prezzo Base',
 
-        adminUsage = 'Uso: /ddev_farm <status|price|reset|simulate>',
         marketStatus = 'Stato del Mercato',
     },
 
@@ -230,6 +240,9 @@ Locales = {
         harvestCap = 'Has alcanzado el limite diario de cosecha.',
         inventoryFull = 'Tu inventario está lleno.',
         onCooldown = 'La planta necesita descansar un poco.',
+        finderFound = '%s: %d m',
+        finderNone = 'No hay plantas maduras ahora.',
+        finderArrived = 'Llegaste a las plantas.',
         notReady = 'Esta planta aún no está madura.',
         canceled = 'Cancelado.',
         skillcheckHint = '[E] Cosechar',
@@ -261,7 +274,6 @@ Locales = {
         change = 'Cambio',
         basePrice = 'Precio Base',
 
-        adminUsage = 'Uso: /ddev_farm <status|price|reset|simulate>',
         marketStatus = 'Estado del Mercado',
     },
 }

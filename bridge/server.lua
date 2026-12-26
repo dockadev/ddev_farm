@@ -2,23 +2,32 @@
 
 Bridge = {}
 
-local function DetectFramework()
-    if GetResourceState('qbx_core') == 'started' then
-        return 'qbx'
-    elseif GetResourceState('qb-core') == 'started' then
-        return 'qb'
-    elseif GetResourceState('es_extended') == 'started' then
-        return 'esx'
-    end
-    return nil
-end
+local detectedFramework
 
-Bridge.Framework = DetectFramework()
+local function DetectFramework()
+    if detectedFramework then return detectedFramework end
+
+    if GetResourceState('qbx_core') == 'started' then
+        detectedFramework = 'qbx'
+    elseif GetResourceState('qb-core') == 'started' then
+        detectedFramework = 'qb'
+    elseif GetResourceState('es_extended') == 'started' then
+        detectedFramework = 'esx'
+    end
+
+    Bridge.Framework = detectedFramework
+    return detectedFramework
+end
 
 local esxObject
 local qbObject
 
 local function GetESX()
+    if GetResourceState('es_extended') ~= 'started' then
+        esxObject = nil
+        return nil
+    end
+
     if not esxObject then
         esxObject = exports['es_extended']:getSharedObject()
     end
@@ -26,6 +35,11 @@ local function GetESX()
 end
 
 local function GetQB()
+    if GetResourceState('qb-core') ~= 'started' then
+        qbObject = nil
+        return nil
+    end
+
     if not qbObject then
         qbObject = exports['qb-core']:GetCoreObject()
     end
@@ -33,22 +47,25 @@ local function GetQB()
 end
 
 function Bridge.IsReady()
-    return Bridge.Framework ~= nil
+    return DetectFramework() ~= nil
 end
 
 function Bridge.GetFrameworkName()
-    return Bridge.Framework or 'none'
+    return DetectFramework() or 'none'
 end
 
 function Bridge.GetPlayer(source)
+    DetectFramework()
     if not source then return nil end
 
     if Bridge.Framework == 'qbx' then
         return exports['qbx_core']:GetPlayer(source)
     elseif Bridge.Framework == 'qb' then
-        return GetQB().Functions.GetPlayer(source)
+        local qb = GetQB()
+        return qb and qb.Functions.GetPlayer(source) or nil
     elseif Bridge.Framework == 'esx' then
-        return GetESX().GetPlayerFromId(source)
+        local esx = GetESX()
+        return esx and esx.GetPlayerFromId(source) or nil
     end
 
     return nil

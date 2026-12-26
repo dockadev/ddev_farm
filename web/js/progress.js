@@ -17,9 +17,28 @@ const progressIcon = document.getElementById('progress-icon');
 const progressDots = document.getElementById('progress-dots');
 const progressCheck = document.getElementById('progress-check');
 const progressResult = document.getElementById('progress-result');
+const progressStreak = document.getElementById('progress-streak');
+const progressStreakCount = document.getElementById('progress-streak-count');
 const progressCancelHint = document.getElementById('progress-cancel-hint');
 const stage1El = document.getElementById('stage-1');
 const stage2El = document.getElementById('stage-2');
+
+function updateStreakDisplay(streak) {
+    if (!progressStreak) return;
+
+    const value = parseInt(streak, 10) || 0;
+
+    if (value < 2) {
+        progressStreak.classList.add('hidden');
+        progressStreak.classList.remove('streak-hot', 'streak-blazing');
+        return;
+    }
+
+    if (progressStreakCount) progressStreakCount.textContent = 'x' + value;
+    progressStreak.classList.toggle('streak-hot', value >= 5);
+    progressStreak.classList.toggle('streak-blazing', value >= 10);
+    progressStreak.classList.remove('hidden');
+}
 
 function setProgressText(percent) {
     const rounded = Math.max(0, Math.min(100, Math.round(percent)));
@@ -88,8 +107,9 @@ function openProgress(opts) {
     ProgressState.lastTick = performance.now();
 
     if (progressPanel) {
-        progressPanel.classList.remove('completed', 'bonus', 'bonus-upgrade');
+        progressPanel.classList.remove('completed', 'bonus', 'bonus-upgrade', 'streak-bonus');
     }
+    updateStreakDisplay(options.streak);
     if (progressDots) progressDots.classList.remove('hidden');
     if (progressCheck) progressCheck.classList.add('hidden');
     if (progressResult) {
@@ -155,6 +175,8 @@ function setStages(data) {
 
     applyStage(stage1El, data.stage1);
     applyStage(stage2El, data.stage2);
+
+    if (data.streak !== undefined) updateStreakDisplay(data.streak);
 }
 
 function completeProgress(data) {
@@ -168,15 +190,23 @@ function completeProgress(data) {
         progressPanel.classList.add('completed');
 
         progressPanel.classList.toggle('bonus', !!(data && data.bonus));
-        progressPanel.classList.toggle('bonus-upgrade', !!(data && data.bonus === 'upgrade'));
+        progressPanel.classList.toggle('bonus-upgrade', !!(data && (data.bonus === 'upgrade' || data.bonus === 'streak-upgrade')));
+        progressPanel.classList.toggle('streak-bonus', !!(data && (data.bonus === 'streak-extra' || data.bonus === 'streak-upgrade')));
     }
+    updateStreakDisplay(data && data.streak);
     if (progressDots) progressDots.classList.add('hidden');
     if (progressCheck) progressCheck.classList.remove('hidden');
 
     if (progressLabel) progressLabel.textContent = t('progressDone');
 
     if (progressResult) {
-        if (data && data.bonus === 'extra') {
+        if (data && data.bonus === 'streak-extra') {
+            progressResult.textContent = '+1';
+            progressResult.classList.remove('hidden');
+        } else if (data && data.bonus === 'streak-upgrade') {
+            progressResult.textContent = '\u2191';
+            progressResult.classList.remove('hidden');
+        } else if (data && data.bonus === 'extra') {
             progressResult.textContent = '+1';
             progressResult.classList.remove('hidden');
         } else if (data && data.bonus === 'upgrade') {

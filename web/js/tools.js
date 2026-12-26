@@ -23,6 +23,12 @@ function applyToolsAccent(crop) {
     if (panel) {
         panel.style.setProperty('--tools-accent', color);
         panel.style.setProperty('--tools-accent-soft', toolsHexToRgba(color, 0.1));
+
+        const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(color || '');
+        if (m) {
+            const luminance = 0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16);
+            panel.style.setProperty('--tools-accent-text', luminance > 150 ? '#1a1408' : '#ffffff');
+        }
     }
 
     const icon = document.getElementById('tools-crop-icon');
@@ -36,7 +42,7 @@ function renderToolsCrops(crops) {
     list.innerHTML = (crops || []).map(function (crop) {
         const active = crop.key === toolsCrop ? ' active' : '';
 
-        return `<button class="tools-chip${active}" data-crop="${crop.key}">${crop.label}</button>`;
+        return `<button class="ddev-btn ddev-btn--sm tools-chip${active}" data-crop="${crop.key}">${crop.label}</button>`;
     }).join('');
 }
 
@@ -71,12 +77,13 @@ function openToolsPanel(data) {
     if (heading) heading.value = String(Math.round(toolsHeading));
 
     toolsContainer.classList.remove('hidden');
+    toolsContainer.setAttribute('aria-hidden', 'false');
 }
 
 function closeToolsPanel() {
     if (!toolsContainer) return;
 
-    toolsContainer.classList.add('hidden');
+    toolsContainer.classList.add('hidden'); toolsContainer.setAttribute('aria-hidden', 'true');
 
     fetch('https://ddev_farm/closeTools', { method: 'POST' });
 }
@@ -94,7 +101,7 @@ function startToolsPlacement() {
         heading: Number(heading && heading.value) || 0.0,
     };
 
-    if (toolsContainer) toolsContainer.classList.add('hidden');
+    if (toolsContainer) toolsContainer.classList.add('hidden'); toolsContainer.setAttribute('aria-hidden', 'true');
 
     fetch('https://ddev_farm/toolsStart', {
         method: 'POST',
@@ -166,6 +173,6 @@ window.addEventListener('message', function (event) {
     if (data.action === 'toolsOpen') {
         openToolsPanel(data.data);
     } else if (data.action === 'toolsClose') {
-        if (toolsContainer) toolsContainer.classList.add('hidden');
+        if (toolsContainer) toolsContainer.classList.add('hidden'); toolsContainer.setAttribute('aria-hidden', 'true');
     }
 });

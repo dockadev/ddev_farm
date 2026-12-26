@@ -53,5 +53,12 @@
   "farmToNext": "noch {0}",
   "farmUnits": "Einheiten",
   "farmPerUnit": "pro Einheit",
-  "farmAverage": "Ø"
+  "farmAverage": "Ø",
+  "cratesTitle": "Kisten",
+  "emptyCrates": "Leere Kisten",
+  "buyEmptyCrate": "Leere Kiste kaufen",
+  "packCrate": "x{0} packen",
+  "sellCrate": "Kiste verkaufen",
+  "cratesHint": "Packe {0} gleichwertige Produkte in eine Kiste und verkaufe sie in großen Mengen.",
+  "farmFindNearest": "Nächste reife Pflanze finden"
 }

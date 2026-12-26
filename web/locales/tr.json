@@ -53,5 +53,12 @@
   "farmToNext": "{0} kaldı",
   "farmUnits": "Birim",
   "farmPerUnit": "Birim Başına",
-  "farmAverage": "Ort."
+  "farmAverage": "Ort.",
+  "cratesTitle": "Kasalar",
+  "emptyCrates": "Boş Kasalar",
+  "buyEmptyCrate": "Boş Kasa Al",
+  "packCrate": "{0} Kasala",
+  "sellCrate": "Kasayı Sat",
+  "cratesHint": "Aynı kaliteden {0} ürünü kasaya çevirip toplu sat.",
+  "farmFindNearest": "En Yakın Hazır Bitkiyi Bul"
 }

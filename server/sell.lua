@@ -51,6 +51,47 @@ end
 
 local pendingHarvest = {}
 
+-- Streak combo: consecutive successful skill-check stages, per session.
+local streaks = {}
+
+local function StreakWindowExpired(state)
+    local cfg = Config.Streak or {}
+    return state.last > 0 and (GetGameTimer() - state.last) > (cfg.windowMs or 90000)
+end
+
+local function PreviewStreak(source, hits)
+    local cfg = Config.Streak or {}
+    if cfg.enabled == false then return 0 end
+
+    local state = streaks[source]
+    local count = state and state.count or 0
+
+    if state and StreakWindowExpired(state) then count = 0 end
+    if hits <= 0 then return 0 end
+
+    return count + hits
+end
+
+local function CommitStreak(source, streak)
+    local cfg = Config.Streak or {}
+    if cfg.enabled == false then return 0 end
+
+    streaks[source] = streaks[source] or { count = 0, last = 0, best = 0 }
+    streaks[source].count = streak
+    streaks[source].last = GetGameTimer()
+    if streak > streaks[source].best then streaks[source].best = streak end
+
+    return streak
+end
+
+local function ResetStreak(source)
+    if streaks[source] then
+        streaks[source].count = 0
+        streaks[source].last = GetGameTimer()
+    end
+    return 0
+end
+
 AddEventHandler('playerDropped', function()
     local source = source
 
@@ -58,6 +99,7 @@ AddEventHandler('playerDropped', function()
     lastHarvestRequest[source] = nil
     sellBuckets[source] = nil
     pendingHarvest[source] = nil
+    streaks[source] = nil
 end)
 
 RegisterNetEvent('ddev_farm:openMarket', function()
@@ -72,7 +114,7 @@ RegisterNetEvent('ddev_farm:openMarket', function()
         end
 
         TriggerClientEvent('ddev_farm:openMarket', source,
-            Market.GetPriceTable(), Market.GetPlayerStock(source), Progression.GetInfo(source))
+            Market.GetPriceTable(), Market.GetPlayerStock(source), Progression.GetInfo(source), Market.GetCratesInfo(source))
     end)
 end)
 
@@ -83,7 +125,7 @@ RegisterNetEvent('ddev_farm:prefetchMarket', function()
         if not IsNearMarket(source) then return end
 
         TriggerClientEvent('ddev_farm:marketPreview', source,
-            Market.GetPriceTable(), Market.GetPlayerStock(source), Progression.GetInfo(source))
+            Market.GetPriceTable(), Market.GetPlayerStock(source), Progression.GetInfo(source), Market.GetCratesInfo(source))
     end)
 end)
 
@@ -141,7 +183,7 @@ RegisterNetEvent('ddev_farm:sell', function(cropKey, units, quality)
     end
 
     TriggerClientEvent('ddev_farm:refreshMarket', source,
-        Market.GetPriceTable(), Market.GetPlayerStock(source), Progression.GetInfo(source))
+        Market.GetPriceTable(), Market.GetPlayerStock(source), Progression.GetInfo(source), Market.GetCratesInfo(source))
 end)
 
 RegisterNetEvent('ddev_farm:requestHarvest', function(nodeId, branchIndex)
@@ -210,6 +252,8 @@ RegisterNetEvent('ddev_farm:harvestCanceled', function(nodeId)
 
     if pending and pending.nodeId == nodeId then
         pendingHarvest[source] = nil
+
+        TriggerClientEvent('ddev_farm:streakUpdate', source, ResetStreak(source))
 
         local identifier = Bridge.GetIdentifier(source)
         Farm.ConsumeNode(nodeId, identifier)
@@ -297,6 +341,22 @@ RegisterNetEvent('ddev_farm:completeHarvest', function(nodeId, branchIndex, tier
         end
     end
 
+    local streak = PreviewStreak(source, hits)
+    local streakCfg = Config.Streak or {}
+
+    if bonus == nil and streak >= (streakCfg.minStreak or 3) then
+        local yieldChance = math.min(streakCfg.maxYieldBonusChance or 0.10, streak * (streakCfg.yieldBonusChancePerStreak or 0.01))
+        local qualityChance = math.min(streakCfg.maxQualityBonusChance or 0.15, streak * (streakCfg.qualityBonusChancePerStreak or 0.01))
+
+        if math.random() < yieldChance then
+            count = count + 1
+            bonus = 'streak-extra'
+        elseif quality < Config.Quality.PRIME and math.random() < qualityChance then
+            quality = quality + 1
+            bonus = 'streak-upgrade'
+        end
+    end
+
     local identifier = Bridge.GetIdentifier(source)
 
     if identifier and not HarvestCap.CanHarvest(identifier, count) then
@@ -319,6 +379,8 @@ RegisterNetEvent('ddev_farm:completeHarvest', function(nodeId, branchIndex, tier
         TriggerClientEvent('ddev_farm:notify', source, L('inventoryFull'), 'error')
         return
     end
+
+    streak = CommitStreak(source, streak)
 
     Farm.ConsumeNode(nodeId, identifier)
 
@@ -348,7 +410,7 @@ RegisterNetEvent('ddev_farm:completeHarvest', function(nodeId, branchIndex, tier
         TriggerClientEvent('ddev_farm:nodeUpdate', -1, nodeId, false)
     end
 
-    TriggerClientEvent('ddev_farm:harvestResult', source, quality, count, bonus)
+    TriggerClientEvent('ddev_farm:harvestResult', source, quality, count, bonus, streak)
 
     local qualityLabel = Config.QualityLabel[quality] or 'Normal'
     TriggerClientEvent('ddev_farm:notify', source,

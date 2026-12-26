@@ -57,6 +57,38 @@ SettingsRegistry = {
         type = 'number', min = 0, max = 100, step = 1, int = true,
         group = 'market', label = 'Synthetic Units / Tick', unit = 'units',
     },
+    ['packaging.enabled'] = {
+        path = { 'Packaging', 'enabled' },
+        type = 'bool', group = 'market', label = 'Crate Packaging Enabled',
+    },
+    ['packaging.emptyCratePrice'] = {
+        path = { 'Packaging', 'emptyCratePrice' },
+        type = 'number', min = 0, max = 5000, step = 1, int = true,
+        group = 'market', label = 'Empty Crate Price', unit = '$',
+    },
+    ['packaging.requiredCount'] = {
+        path = { 'Packaging', 'requiredCount' },
+        type = 'number', min = 1, max = 100, step = 1, int = true,
+        group = 'market', label = 'Items Per Crate', unit = 'units',
+    },
+    ['packaging.payoutMultiplier'] = {
+        path = { 'Packaging', 'payoutMultiplier' },
+        type = 'number', min = 0.5, max = 2.0, step = 0.05,
+        group = 'market', label = 'Crate Payout Multiplier', unit = 'x',
+    },
+    ['packaging.priceImpactWeight'] = {
+        path = { 'Packaging', 'priceImpactWeight' },
+        type = 'number', min = 0.0, max = 1.0, step = 0.05,
+        group = 'market', label = 'Crate Price Impact Weight', unit = 'x', advanced = true,
+    },
+    ['packaging.allowSpoiled'] = {
+        path = { 'Packaging', 'allowSpoiled' },
+        type = 'bool', group = 'market', label = 'Allow Spoiled Crates',
+    },
+    ['finder.enabled'] = {
+        path = { 'Finder', 'enabled' },
+        type = 'bool', group = 'world', label = 'Nearest Plant Finder Enabled',
+    },
     ['economy.minIndex'] = {
         path = { 'Economy', 'minIndex' },
         type = 'number', min = 0.1, max = 3.0, step = 0.05,

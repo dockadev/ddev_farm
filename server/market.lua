@@ -143,12 +143,12 @@ function Market.Tick()
 end
 
 function Market.SendDiscord(crop, change, oldPrice, newPrice)
-    local direction = change > 0 and '📈' or '📉'
+    local direction = change > 0 and '▲' or '▼'
     local embeds = {
         {
             title = 'Market Price Changed',
-            description = ('%s **%s** fiyati %s%% -> **%s** ($%s)'):format(
-                direction, crop.label, math.floor(change), newPrice, oldPrice),
+            description = ('%s **%s** price changed %+.1f%%: $%s -> **$%s**'):format(
+                direction, crop.label, change, oldPrice, newPrice),
             color = change > 0 and 3066993 or 15158332,
             footer = { text = 'ddev_farm' },
             timestamp = os.date('!%Y-%m-%dT%H:%M:%SZ'),
@@ -215,28 +215,18 @@ function Market.Sell(source, cropKey, units, qualityFilter)
         end
     end
 
-    if total > 0 and not Bridge.AddMoney(source, 'money', total, 'pazar satisi: ' .. crop.label) then
+    if not exports.ox_inventory:RemoveItem(source, cropKey, units, quality.metadata, nil, false, false) then
+        return false, 'remove_failed'
+    end
+
+    if total > 0 and not Bridge.AddMoney(source, 'money', total, 'farm market sale: ' .. crop.label) then
+        exports.ox_inventory:AddItem(source, cropKey, units, Farm.BuildMetadata(crop, quality.quality))
+
         if Config.Debug then
-            print(('^1[ddev_farm]^7 Odeme basarisiz: src=%s tutar=%d'):format(source, total))
+            print(('^1[ddev_farm]^7 Payment failed: src=%s amount=%d'):format(source, total))
         end
 
         return false, 'payment_failed'
-    end
-
-    local removed = 0
-
-    if exports.ox_inventory:RemoveItem(source, cropKey, units, quality.metadata, nil, false, false) then
-        removed = units
-    end
-
-    if removed < units then
-        local refund = math.floor(effectivePrice * (units - removed))
-
-        if refund > 0 then
-            Bridge.RemoveMoney(source, 'money', refund, 'pazar satisi iptali: urun kaldirilamadi')
-        end
-
-        return false, 'remove_failed'
     end
 
     local effective = units * (quality.qualityWeight or 1) * impact
@@ -307,6 +297,21 @@ CreateThread(function()
                         { playerId, crop, units, entry.day, units }
                     )
                 end
+            end
+        end
+    end
+end)
+
+AddEventHandler('onResourceStop', function(resourceName)
+    if resourceName ~= GetCurrentResourceName() then return end
+
+    for playerId, entry in pairs(dailyCache) do
+        if entry.dirty then
+            for crop, units in pairs(entry.crops) do
+                MySQL.insert.await(
+                    'INSERT INTO ddev_market_daily (player_id, crop, units, day) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE units = ?',
+                    { playerId, crop, units, entry.day, units }
+                )
             end
         end
     end
@@ -594,5 +599,382 @@ function Market.Start()
         end
     end)
 end
+
+-- Crate packaging: buy empty crates, pack same-quality produce, sell in bulk.
+
+local function PackagingConfig()
+    return Config.Packaging or {}
+end
+
+local function EmptyCrateItemName()
+    return PackagingConfig().emptyCrateItem or 'empty_crate'
+end
+
+local function CrateItemName()
+    return PackagingConfig().crateItem or 'farm_crate'
+end
+
+local function IsNearMarketForCrates(source)
+    local ped = GetPlayerPed(source)
+    if not ped or ped == 0 then return false end
+
+    local c = Config.Market.location.coords
+    local radius = Config.Market.location.radius or 6.0
+
+    return #(GetEntityCoords(ped) - vector3(c.x, c.y, c.z)) <= radius
+end
+
+local function CrateItemsMatch(item, cropKey, quality, count)
+    local md = item and item.metadata
+    return item ~= nil
+        and item.name == CrateItemName()
+        and md ~= nil
+        and md.crop == cropKey
+        and tonumber(md.quality) == quality
+        and tonumber(md.count) == count
+end
+
+--- returns list of { slot = <slot index>, count = <crate units in slot> } matching exactly
+local function GetCrateSlots(source, cropKey, quality, count)
+    local slots = {}
+    local items = exports.ox_inventory:GetInventoryItems(source)
+    if type(items) ~= 'table' then return slots end
+    for slot, item in pairs(items) do
+        if CrateItemsMatch(item, cropKey, quality, count) then
+            slots[#slots + 1] = { slot = tonumber(item.slot) or tonumber(slot) or slot, count = tonumber(item.count) or 1 }
+        end
+    end
+    return slots
+end
+
+local function CountCrates(source, cropKey, quality, count)
+    local total = 0
+    for _, entry in ipairs(GetCrateSlots(source, cropKey, quality, count)) do
+        total = total + (entry.count or 0)
+    end
+    return total
+end
+
+local function BuildCrateMetadata(crop, quality, count)
+    local qualityLabel = Config.QualityLabel[quality] or 'Normal'
+
+    return {
+        label = ('%s Crate (%s) x%d'):format(crop.label, qualityLabel, count),
+        description = ('%d x %s (%s) packed for bulk sale.'):format(count, crop.label, qualityLabel),
+        type = crop.label,
+        imageurl = 'nui://ddev_farm/web/images/empty_crate.png',
+        quality = quality,
+        crop = crop.key,
+        count = count,
+    }
+end
+
+function Market.GetCratesInfo(source)
+    local cfg = PackagingConfig()
+
+    local info = {
+        enabled = cfg.enabled ~= false,
+        emptyItem = EmptyCrateItemName(),
+        crateItem = CrateItemName(),
+        emptyPrice = cfg.emptyCratePrice or 25,
+        requiredCount = cfg.requiredCount or 10,
+        payoutMultiplier = cfg.payoutMultiplier or 1.10,
+        allowSpoiled = cfg.allowSpoiled ~= false,
+        emptyCount = 0,
+        crates = {},
+    }
+
+    if not source or cfg.enabled == false then return info end
+
+    info.emptyCount = Bridge.GetItemCount(source, EmptyCrateItemName())
+
+    local candidates = {}
+    local seen = {}
+
+    for _, value in ipairs({ info.requiredCount, 10, 5, 20, 1 }) do
+        if not seen[value] then
+            seen[value] = true
+            candidates[#candidates + 1] = value
+        end
+    end
+
+    for _, crop in ipairs(Config.Crops or {}) do
+        for quality = 0, 2 do
+            for _, count in ipairs(candidates) do
+                local have = CountCrates(source, crop.key, quality, count)
+
+                if have > 0 then
+                    info.crates[#info.crates + 1] = {
+                        crop = crop.key,
+                        quality = quality,
+                        count = count,
+                        have = have,
+                    }
+                end
+            end
+        end
+    end
+
+    return info
+end
+
+function Market.BuyEmptyCrate(source)
+    local cfg = PackagingConfig()
+    if cfg.enabled == false then return false, 'crates_disabled' end
+
+    if not Bridge.GetIdentifier(source) then return false, 'no_player' end
+
+    local price = cfg.emptyCratePrice or 25
+    local item = EmptyCrateItemName()
+
+    if price > 0 and not Bridge.HasMoney(source, 'money', price) then
+        return false, 'no_money'
+    end
+
+    if not exports.ox_inventory:CanCarryItem(source, item, 1) then
+        return false, 'inventory_full'
+    end
+
+    if price > 0 and not Bridge.RemoveMoney(source, 'money', price, 'empty crate purchase') then
+        return false, 'no_money'
+    end
+
+    if not exports.ox_inventory:AddItem(source, item, 1) then
+        if price > 0 then
+            Bridge.AddMoney(source, 'money', price, 'empty crate purchase refund')
+        end
+        return false, 'inventory_full'
+    end
+
+    return true, price
+end
+
+function Market.PackCrate(source, cropKey, quality, cratesToPack)
+    local cfg = PackagingConfig()
+    if cfg.enabled == false then return false, 'crates_disabled' end
+
+    local crop = Config.CropMap[cropKey]
+    if not crop then return false, 'invalid_crop' end
+
+    quality = tonumber(quality)
+    cratesToPack = tonumber(cratesToPack)
+
+    if not quality or quality < 0 or quality > 2 then return false, 'invalid_quality' end
+    quality = math.floor(quality)
+
+    if not cratesToPack or cratesToPack < 1 then return false, 'invalid_amount' end
+    cratesToPack = math.min(50, math.floor(cratesToPack))
+
+    if quality == 0 and cfg.allowSpoiled == false then
+        return false, 'spoiled_not_allowed'
+    end
+
+    local required = cfg.requiredCount or 10
+    local needed = required * cratesToPack
+    local metadata = { crop = cropKey, quality = quality }
+
+    if CountQuality(source, cropKey, quality) < needed then
+        return false, 'no_items'
+    end
+
+    if Bridge.GetItemCount(source, EmptyCrateItemName()) < cratesToPack then
+        return false, 'no_empty_crates'
+    end
+
+    if not exports.ox_inventory:RemoveItem(source, cropKey, needed, metadata, nil, false, false) then
+        return false, 'remove_failed'
+    end
+
+    if not Bridge.RemoveItem(source, EmptyCrateItemName(), cratesToPack) then
+        exports.ox_inventory:AddItem(source, cropKey, needed, Farm.BuildMetadata(crop, quality))
+        return false, 'remove_failed'
+    end
+
+    if not exports.ox_inventory:AddItem(source, CrateItemName(), cratesToPack, BuildCrateMetadata(crop, quality, required)) then
+        exports.ox_inventory:AddItem(source, cropKey, needed, Farm.BuildMetadata(crop, quality))
+        Bridge.AddItem(source, EmptyCrateItemName(), cratesToPack)
+        return false, 'add_failed'
+    end
+
+    return true, cratesToPack
+end
+
+function Market.SellCrate(source, cropKey, quality, count)
+    local cfg = PackagingConfig()
+    if cfg.enabled == false then return false, 'crates_disabled' end
+
+    local crop = Config.CropMap[cropKey]
+    if not crop then return false, 'invalid_crop' end
+
+    local st = state[cropKey]
+    if not st then return false, 'market_not_ready' end
+
+    quality = tonumber(quality)
+    count = tonumber(count)
+
+    if not quality or quality < 0 or quality > 2 or not count or count < 1 then
+        return false, 'invalid_amount'
+    end
+
+    quality = math.floor(quality)
+    count = math.floor(count)
+
+    local playerId = Bridge.GetIdentifier(source)
+    if not playerId then return false, 'no_player' end
+
+    local slots = GetCrateSlots(source, cropKey, quality, count)
+    if #slots == 0 then
+        return false, 'no_crates'
+    end
+
+    if Config.Economy.dailySellCap > 0 then
+        local soldToday = Market.GetDailySold(playerId, cropKey)
+        if soldToday + count > Config.Economy.dailySellCap then
+            return false, 'daily_cap'
+        end
+    end
+
+    local unitPrice = Market.GetUnitPrice(cropKey, quality)
+    local negotiation = Progression and Progression.GetBonus(playerId) or 0
+    local payout = math.floor(unitPrice * count * (1 + negotiation) * (cfg.payoutMultiplier or 1.10) + 0.5)
+
+    if not exports.ox_inventory:RemoveItem(source, CrateItemName(), 1, nil, slots[1].slot, false, false) then
+        return false, 'remove_failed'
+    end
+
+    if payout > 0 and not Bridge.AddMoney(source, 'money', payout, 'crate sale: ' .. crop.label) then
+        exports.ox_inventory:AddItem(source, CrateItemName(), 1, BuildCrateMetadata(crop, quality, count))
+        return false, 'payment_failed'
+    end
+
+    local qualityWeight = Config.QualityMultiplier[quality] or 1
+    local effective = count * qualityWeight * (cfg.priceImpactWeight or 0.5)
+
+    salesThisWindow[cropKey] = (salesThisWindow[cropKey] or 0) + effective
+    playerSalesThisWindow[playerId] = (playerSalesThisWindow[playerId] or 0) + count
+
+    Market.AddDailySold(playerId, cropKey, count)
+
+    MySQL.insert(
+        'INSERT INTO ddev_market_log (crop, kind, units, quality_weight, unit_price, ts) VALUES (?, ?, ?, ?, ?, ?)',
+        { cropKey, 'sell', count, qualityWeight, unitPrice, os.time() }
+    )
+
+    return true, payout
+end
+
+local lastCrateAction = {}
+
+local function SendCrateRefresh(source)
+    TriggerClientEvent('ddev_farm:refreshMarket', source,
+        Market.GetPriceTable(), Market.GetPlayerStock(source), Progression.GetInfo(source), Market.GetCratesInfo(source))
+end
+
+local function CrateRateLimited(source)
+    local now = GetGameTimer()
+    local last = lastCrateAction[source]
+
+    if last and (now - last) < 750 then return true end
+
+    lastCrateAction[source] = now
+    return false
+end
+
+local function CrateFailMessage(code)
+    return ({
+        crates_disabled = 'Crate packaging is disabled.',
+        invalid_crop = 'Invalid crop.',
+        invalid_quality = 'Invalid quality.',
+        invalid_amount = 'Invalid amount.',
+        no_player = 'Player not found.',
+        no_money = 'Not enough money.',
+        inventory_full = 'Your inventory is full.',
+        no_items = 'Not enough items.',
+        no_empty_crates = 'No empty crates.',
+        no_crates = 'No such crate.',
+        spoiled_not_allowed = 'Spoiled crates are disabled.',
+        daily_cap = 'Daily sell limit reached.',
+        payment_failed = 'Payment failed.',
+        remove_failed = 'Could not take the items.',
+        add_failed = 'Could not create the crate.',
+        market_not_ready = 'Market is not ready.',
+    })[code] or 'Crate action failed.'
+end
+
+AddEventHandler('playerDropped', function()
+    lastCrateAction[source] = nil
+end)
+
+RegisterNetEvent('ddev_farm:buyEmptyCrate', function()
+    local source = source
+
+    if CrateRateLimited(source) then return end
+
+    if not IsNearMarketForCrates(source) then
+        TriggerClientEvent('ddev_farm:notify', source, 'You must be at the market.', 'error')
+        return
+    end
+
+    local success, result = Market.BuyEmptyCrate(source)
+
+    if not success then
+        TriggerClientEvent('ddev_farm:notify', source, CrateFailMessage(result), 'error')
+        return
+    end
+
+    TriggerClientEvent('ddev_farm:notify', source, ('Empty crate purchased ($%d).'):format(result), 'success')
+    SendCrateRefresh(source)
+end)
+
+RegisterNetEvent('ddev_farm:packCrate', function(cropKey, quality, cratesToPack)
+    local source = source
+
+    if CrateRateLimited(source) then return end
+
+    if not IsNearMarketForCrates(source) then
+        TriggerClientEvent('ddev_farm:notify', source, 'You must be at the market.', 'error')
+        return
+    end
+
+    local success, result = Market.PackCrate(source, cropKey, quality, cratesToPack)
+
+    if not success then
+        TriggerClientEvent('ddev_farm:notify', source, CrateFailMessage(result), 'error')
+        return
+    end
+
+    local crop = Config.CropMap[cropKey]
+    TriggerClientEvent('ddev_farm:notify', source, ('Packed %d x %s crate.'):format(result, crop and crop.label or cropKey), 'success')
+    SendCrateRefresh(source)
+end)
+
+RegisterNetEvent('ddev_farm:sellCrate', function(cropKey, quality, count)
+    local source = source
+
+    if CrateRateLimited(source) then return end
+
+    if not IsNearMarketForCrates(source) then
+        TriggerClientEvent('ddev_farm:notify', source, 'You must be at the market.', 'error')
+        return
+    end
+
+    local success, result = Market.SellCrate(source, cropKey, quality, count)
+
+    if not success then
+        TriggerClientEvent('ddev_farm:notify', source, CrateFailMessage(result), 'error')
+        return
+    end
+
+    local crop = Config.CropMap[cropKey]
+    TriggerClientEvent('ddev_farm:notify', source, ('Crate sold (+$%d)'):format(result), 'success')
+    TriggerClientEvent('ddev_farm:sold', source, result, cropKey, count)
+
+    local identifier = Bridge.GetIdentifier(source)
+    if identifier and crop then
+        FarmPanel.AddSale(identifier, cropKey, count, result)
+    end
+
+    SendCrateRefresh(source)
+end)
 
 return Market

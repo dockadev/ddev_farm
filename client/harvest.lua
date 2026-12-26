@@ -42,13 +42,40 @@ RegisterNetEvent('ddev_farm:skillcheckResult', function(result)
     resolve(result and result.tier or 'miss')
 end)
 
-RegisterNetEvent('ddev_farm:harvestResult', function(quality, count, bonus)
+RegisterNetEvent('ddev_farm:harvestResult', function(quality, count, bonus, streak)
+    DdevFarm.streak = streak or 0
+    DdevFarm.streakAt = GetGameTimer()
+
     if not pendingResult then return end
 
     local resolve = pendingResult
     pendingResult = nil
-    resolve({ quality = quality, count = count, bonus = bonus })
+    resolve({ quality = quality, count = count, bonus = bonus, streak = streak or 0 })
 end)
+
+RegisterNetEvent('ddev_farm:streakUpdate', function(streak)
+    DdevFarm.streak = streak or 0
+    DdevFarm.streakAt = GetGameTimer()
+end)
+
+local function PredictedStreak(startStreak, startedAt, tiers)
+    local cfg = Config.Streak or {}
+    if cfg.enabled == false then return 0 end
+
+    local base = startStreak or 0
+
+    if DdevFarm.streakAt and DdevFarm.streakAt > 0
+        and (startedAt - DdevFarm.streakAt) > (cfg.windowMs or 90000) then
+        base = 0
+    end
+
+    for _, tier in ipairs(tiers) do
+        if tier == 'miss' then return 0 end
+        base = base + 1
+    end
+
+    return base
+end
 
 local function AwaitMinigame(nodeId, branchIndex)
     if Config.SkillCheck.engine == 'ox' then
@@ -108,8 +135,10 @@ RegisterNetEvent('ddev_farm:doHarvest', function(nodeId, branchIndex)
         local checkpoints = Config.HarvestFlow.checkpoints or { 25, 75 }
 
         NUI.HideHint(true)
-        NUI.OpenProgress(L('harvesting'), duration, icon and (icon .. '.png') or nil)
-        NUI.SetStages({ stage1 = 'pending', stage2 = 'pending' })
+        local harvestStartedAt = GetGameTimer()
+        local startStreak = PredictedStreak(DdevFarm.streak, harvestStartedAt, {})
+        NUI.OpenProgress(L('harvesting'), duration, icon and (icon .. '.png') or nil, startStreak)
+        NUI.SetStages({ stage1 = 'pending', stage2 = 'pending', streak = startStreak })
 
         local elapsed = 0
         local last = GetGameTimer()
@@ -136,6 +165,7 @@ RegisterNetEvent('ddev_farm:doHarvest', function(nodeId, branchIndex)
                 NUI.SetStages({
                     stage1 = tiers[1] or 'pending',
                     stage2 = tiers[2] or 'pending',
+                    streak = PredictedStreak(startStreak, harvestStartedAt, tiers),
                 })
 
                 NUI.ResumeProgress()

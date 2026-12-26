@@ -80,3 +80,16 @@ CreateThread(function()
         end
     end
 end)
+
+AddEventHandler('onResourceStop', function(resourceName)
+    if resourceName ~= GetCurrentResourceName() then return end
+
+    for identifier, entry in pairs(cache) do
+        if entry.dirty then
+            MySQL.insert.await(
+                'INSERT INTO ddev_farm_harvest_daily (identifier, day, units) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE units = ?',
+                { identifier, entry.day, entry.units, entry.units }
+            )
+        end
+    end
+end)

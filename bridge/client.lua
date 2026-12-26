@@ -4,26 +4,30 @@ Bridge = {}
 
 DdevFarm = {
     harvestBusy = false,
+    streak = 0,
+    streakAt = 0,
 }
 
 local function DetectFramework()
+    if Bridge.Framework then return Bridge.Framework end
+
     if GetResourceState('qbx_core') == 'started' then
-        return 'qbx'
+        Bridge.Framework = 'qbx'
     elseif GetResourceState('qb-core') == 'started' then
-        return 'qb'
+        Bridge.Framework = 'qb'
     elseif GetResourceState('es_extended') == 'started' then
-        return 'esx'
+        Bridge.Framework = 'esx'
     end
-    return nil
+
+    return Bridge.Framework
 end
 
-Bridge.Framework = DetectFramework()
-
 function Bridge.GetFrameworkName()
-    return Bridge.Framework or 'none'
+    return DetectFramework() or 'none'
 end
 
 function Bridge.GetPlayerData()
+    DetectFramework()
     if Bridge.Framework == 'qbx' then
         return exports['qbx_core']:GetPlayerData() or {}
     elseif Bridge.Framework == 'qb' then

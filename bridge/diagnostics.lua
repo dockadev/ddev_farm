@@ -51,7 +51,7 @@ lib.addCommand('ddev_bridge_test', {
 end)
 
 CreateThread(function()
-    if GetConvar('ddev_bridge_diagnostics', 'true') ~= 'true' then return end
+    if GetConvar('ddev_bridge_diagnostics', 'false') ~= 'true' then return end
 
     Citizen.Wait(5000)
 

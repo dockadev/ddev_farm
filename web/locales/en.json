@@ -53,5 +53,12 @@
   "farmToNext": "{0} to next",
   "farmUnits": "Units",
   "farmPerUnit": "per Unit",
-  "farmAverage": "avg."
+  "farmAverage": "avg.",
+  "cratesTitle": "Crates",
+  "emptyCrates": "Empty Crates",
+  "buyEmptyCrate": "Buy Empty Crate",
+  "packCrate": "Pack x{0}",
+  "sellCrate": "Sell Crate",
+  "cratesHint": "Pack {0} same-quality items into a crate and sell it in bulk.",
+  "farmFindNearest": "Find Nearest Ripe Plant"
 }

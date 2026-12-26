@@ -4,6 +4,8 @@ let currentProgress = null;
 
 let playerStock = {};
 
+let currentCrates = null;
+
 let currentFocus = null;
 
 let detailTimer = null;
@@ -48,11 +50,11 @@ function priceTrend(index, change) {
 
     if (pct !== null) {
         if (pct > 0.05) {
-            return { icon: '▲', cls: 'trend-up', text: `${pct.toFixed(1)}% ${cap(t('priceRising'))}` };
+            return { icon: '', cls: 'trend-up', text: `${pct.toFixed(1)}% ${cap(t('priceRising'))}` };
         }
 
         if (pct < -0.05) {
-            return { icon: '▼', cls: 'trend-down', text: `${Math.abs(pct).toFixed(1)}% ${cap(t('priceFalling'))}` };
+            return { icon: '', cls: 'trend-down', text: `${Math.abs(pct).toFixed(1)}% ${cap(t('priceFalling'))}` };
         }
 
         return { icon: '—', cls: 'trend-flat', text: '' };
@@ -62,27 +64,44 @@ function priceTrend(index, change) {
 
     if (value > 1.03) {
         const fallbackPct = Math.round((value - 1) * 100);
-        return { icon: '▲', cls: 'trend-up', text: `${fallbackPct}% ${cap(t('priceRising'))}` };
+        return { icon: '', cls: 'trend-up', text: `${fallbackPct}% ${cap(t('priceRising'))}` };
     }
 
     if (value < 0.97) {
         const fallbackPct = Math.round((1 - value) * 100);
-        return { icon: '▼', cls: 'trend-down', text: `${fallbackPct}% ${cap(t('priceFalling'))}` };
+        return { icon: '', cls: 'trend-down', text: `${fallbackPct}% ${cap(t('priceFalling'))}` };
     }
 
     return { icon: '—', cls: 'trend-flat', text: '' };
 }
 
-function openMarket(prices, stock, progress, focus) {
+function cratesEnabled() {
+    return !!(currentCrates && currentCrates.enabled);
+}
+
+function cratesRequired() {
+    return (currentCrates && currentCrates.requiredCount) || 10;
+}
+
+function packDisabledFor(part, quality) {
+    const info = currentCrates;
+    if (!info) return true;
+    if (quality === 0 && info.allowSpoiled === false) return true;
+    return part.n < cratesRequired() || (info.emptyCount || 0) < 1;
+}
+
+function openMarket(prices, stock, progress, focus, crates) {
     currentPrices = prices || {};
     playerStock = stock || {};
     currentFocus = focus || null;
+    if (crates) currentCrates = crates;
 
     if (progress) currentProgress = progress;
 
     renderMarket();
     renderProgress();
     document.getElementById('market-container').classList.remove('hidden');
+    document.getElementById('market-container').setAttribute('aria-hidden', 'false');
 }
 
 function renderProgress() {
@@ -122,17 +141,15 @@ function closeMarket() {
     hideDetail();
     currentFocus = null;
     document.getElementById('market-container').classList.add('hidden');
+    document.getElementById('market-container').setAttribute('aria-hidden', 'true');
     fetch('https://ddev_farm/closeMarket', { method: 'POST' });
 }
 
-function updatePrices(prices, stock, progress) {
+function updatePrices(prices, stock, progress, crates) {
     currentPrices = prices || currentPrices;
     if (stock) playerStock = stock;
     if (progress) currentProgress = progress;
-
-    if (window.MarkerMenu && window.MarkerMenu.isSelling && window.MarkerMenu.isSelling()) {
-        window.MarkerMenu.refresh(currentPrices, playerStock);
-    }
+    if (crates) currentCrates = crates;
 
     if (!document.getElementById('market-container').classList.contains('hidden')) {
         renderMarket();
@@ -171,11 +188,14 @@ function buildDetail(key, price, stock, detail) {
                 `<span class="qty-have">${p.n}&times;</span>` +
                 `<span class="qty-price">${unitText}</span>` +
                 `<span class="qty-value">0</span>` +
+                (cratesEnabled()
+                    ? `<button class="ddev-btn ddev-btn--glass ddev-btn--sm crate-pack-btn sell-btn" data-quality="${p.q}" ${packDisabledFor(p, p.q) ? 'disabled' : ''}>${t('packCrate', cratesRequired())}</button>`
+                    : '') +
                 `</div>`;
         }).join('')}</div>`
         : '';
 
-    detail.className = `mc-detail crop-${key}`;
+    detail.className = `mc-detail ddev-card crop-${key}`;
     detail.innerHTML = `
         <div class="mc-meta">
             <span>${t('marketColumnStock')} <b>${stock.total}</b></span>
@@ -186,8 +206,8 @@ function buildDetail(key, price, stock, detail) {
             <span class="mc-total">${t('marketTotal')} <b class="qty-total">$0</b></span>
             <div class="detail-actions">
                 ${stock.total > 0
-                    ? `<button class="sell-btn sell-all" data-units="${stock.total}">${btnInner(t('marketSellAll'))}</button>
-                       <button class="sell-btn sell-picked" disabled>${btnInner(t('marketSellCount', 0))}</button>`
+                    ? `<button class="ddev-btn ddev-btn--primary ddev-btn--sm sell-btn sell-all" data-units="${stock.total}">${btnInner(t('marketSellAll'))}</button>
+                       <button class="ddev-btn ddev-btn--aqua ddev-btn--sm sell-btn sell-picked" disabled>${btnInner(t('marketSellCount', 0))}</button>`
                     : `<span class="no-stock">${t('marketNoStock')}</span>`}
             </div>
         </div>
@@ -247,6 +267,14 @@ function buildDetail(key, price, stock, detail) {
         }, { passive: false });
     });
 
+    detail.querySelectorAll('.crate-pack-btn').forEach((btn) => {
+        btn.addEventListener('click', function () {
+            const quality = parseInt(btn.dataset.quality, 10);
+            btn.disabled = true;
+            postCrate('packCrate', { crop: key, quality: quality, crates: 1 }).then(renderMarket);
+        });
+    });
+
     const sellAllBtn = detail.querySelector('.sell-all');
 
     if (sellAllBtn) {
@@ -274,6 +302,14 @@ function buildDetail(key, price, stock, detail) {
     }
 
     refreshPicked();
+}
+
+function postCrate(endpoint, payload) {
+    return fetch(`https://ddev_farm/${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload || {}),
+    }).catch(() => ({}));
 }
 
 function postSell(payload) {
@@ -318,6 +354,64 @@ function sell(crop, units, btn, quality) {
     }
 
     animateSell(btn, postSell(payload));
+}
+
+function renderCrates() {
+    const el = document.getElementById('market-crates');
+    if (!el) return;
+
+    const info = currentCrates;
+
+    if (!info || !info.enabled) {
+        el.classList.add('hidden');
+        el.innerHTML = '';
+        return;
+    }
+
+    const rows = (info.crates || []).map((group) => {
+        const price = currentPrices[group.crop];
+        const unit = price && price.qualityPrices ? Number(price.qualityPrices[String(group.quality)]) || 0 : 0;
+        const payout = Math.round(unit * group.count * (info.payoutMultiplier || 1.1));
+        const label = price ? price.label : group.crop;
+
+        return `<div class="mc-crate-row">` +
+            `<img src="images/${qualityIcon(group.crop, group.quality)}" alt="">` +
+            `<span class="mc-crate-name">${label} (${qualityLabel(group.quality)}) x${group.count}</span>` +
+            `<span class="mc-crate-have">${group.have}</span>` +
+            `<span class="mc-crate-price">$${payout}</span>` +
+            `<button class="ddev-btn ddev-btn--primary ddev-btn--sm sell-btn mc-crate-sell" data-crop="${group.crop}" data-quality="${group.quality}" data-count="${group.count}">${t('sellCrate')}</button>` +
+            `</div>`;
+    }).join('');
+
+    el.innerHTML =
+        `<div class="mc-crates-head">` +
+            `<span class="mc-crates-title">${t('cratesTitle')}</span>` +
+            `<span class="mc-crates-empty">${t('emptyCrates')}: <b>${info.emptyCount || 0}</b></span>` +
+            `<button class="ddev-btn ddev-btn--glass ddev-btn--sm sell-btn" id="buy-crate-btn">${t('buyEmptyCrate')} ($${info.emptyPrice || 0})</button>` +
+        `</div>` +
+        (rows ? `<div class="mc-crate-rows">${rows}</div>` : '') +
+        `<div class="mc-crates-hint">${t('cratesHint', info.requiredCount || 10)}</div>`;
+
+    el.classList.remove('hidden');
+
+    const buyBtn = el.querySelector('#buy-crate-btn');
+    if (buyBtn) {
+        buyBtn.addEventListener('click', function () {
+            buyBtn.disabled = true;
+            postCrate('buyEmptyCrate', {}).then(renderMarket);
+        });
+    }
+
+    el.querySelectorAll('.mc-crate-sell').forEach((btn) => {
+        btn.addEventListener('click', function () {
+            btn.disabled = true;
+            postCrate('sellCrate', {
+                crop: btn.dataset.crop,
+                quality: parseInt(btn.dataset.quality, 10),
+                count: parseInt(btn.dataset.count, 10),
+            }).then(renderMarket);
+        });
+    });
 }
 
 function renderMarket() {
@@ -371,6 +465,8 @@ function renderMarket() {
     }
 
     list.appendChild(wrapper);
+
+    renderCrates();
 }
 
 const marketDetailEl = document.getElementById('market-detail');
@@ -390,25 +486,12 @@ window.addEventListener('message', function (event) {
     if (!data || !data.action) return;
 
     if (data.action === 'openMarket') {
-        openMarket(data.prices, data.stock, data.progress, data.focus);
-    } else if (data.action === 'sellCard') {
-        const focus = data.focus;
-        const price = (data.prices || {})[focus];
-        const stock = normalizeStock((data.stock || {})[focus]);
-
-        if (price && window.MarkerMenu) {
-            window.MarkerMenu.openSell({
-                crop: focus,
-                title: price.label,
-                price: price,
-                stock: stock,
-                color: typeof CROP_COLORS !== 'undefined' ? (CROP_COLORS[focus] || '') : '',
-            });
-        }
+        openMarket(data.prices, data.stock, data.progress, data.focus, data.crates);
     } else if (data.action === 'updatePrices') {
-        updatePrices(data.prices, data.stock, data.progress);
+        updatePrices(data.prices, data.stock, data.progress, data.crates);
     } else if (data.action === 'closeMarket') {
         hideDetail();
         document.getElementById('market-container').classList.add('hidden');
+    document.getElementById('market-container').setAttribute('aria-hidden', 'true');
     }
 });

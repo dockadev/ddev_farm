@@ -16,7 +16,7 @@ function NUI.Init()
     })
 end
 
-function NUI.OpenProgress(label, duration, icon)
+function NUI.OpenProgress(label, duration, icon, streak)
     progressCanceled = false
 
     SendNUIMessage({
@@ -24,6 +24,7 @@ function NUI.OpenProgress(label, duration, icon)
         label = label,
         duration = duration or 3500,
         icon = icon,
+        streak = streak or 0,
     })
 end
 
@@ -49,6 +50,7 @@ function NUI.SetStages(data)
         stage1 = data.stage1,
         stage2 = data.stage2,
         bonus = data.bonus,
+        streak = data.streak,
     })
 end
 
@@ -112,7 +114,7 @@ function NUI.CloseSkillCheck()
     SendNUIMessage({ action = 'closeSkillCheck' })
 end
 
-function NUI.OpenMarket(prices, stock, progress, focus)
+function NUI.OpenMarket(prices, stock, progress, focus, crates)
     marketActive = true
 
     SetNuiFocus(true, true)
@@ -122,25 +124,7 @@ function NUI.OpenMarket(prices, stock, progress, focus)
         stock = stock,
         progress = progress,
         focus = focus,
-    })
-end
-
-function NUI.SendPreview(prices, stock, progress)
-    SendNUIMessage({
-        action = 'marketPreview',
-        prices = prices,
-        stock = stock,
-        progress = progress,
-    })
-end
-
-function NUI.SendSellCard(prices, stock, progress, focus)
-    SendNUIMessage({
-        action = 'sellCard',
-        prices = prices,
-        stock = stock,
-        progress = progress,
-        focus = focus,
+        crates = crates,
     })
 end
 
@@ -151,12 +135,13 @@ function NUI.CloseMarket()
     SendNUIMessage({ action = 'closeMarket' })
 end
 
-function NUI.SetPrices(prices, stock, progress)
+function NUI.SetPrices(prices, stock, progress, crates)
     SendNUIMessage({
         action = 'updatePrices',
         prices = prices,
         stock = stock,
         progress = progress,
+        crates = crates,
     })
 end
 
@@ -303,12 +288,31 @@ RegisterNUICallback('sell', function(data, cb)
     cb({ ok = true })
 end)
 
+RegisterNUICallback('buyEmptyCrate', function(data, cb)
+    TriggerServerEvent('ddev_farm:buyEmptyCrate')
+    cb({ ok = true })
+end)
+
+RegisterNUICallback('packCrate', function(data, cb)
+    TriggerServerEvent('ddev_farm:packCrate', data and data.crop, data and data.quality, data and data.crates)
+    cb({ ok = true })
+end)
+
+RegisterNUICallback('sellCrate', function(data, cb)
+    TriggerServerEvent('ddev_farm:sellCrate', data and data.crop, data and data.quality, data and data.count)
+    cb({ ok = true })
+end)
+
 CreateThread(function()
     while true do
         Wait(200)
         if IsControlJustReleased(0, 322) then
             if skillCheckActive then
                 NUI.CloseSkillCheck()
+            end
+
+            if marketActive then
+                NUI.CloseMarket()
             end
 
             if adminActive then

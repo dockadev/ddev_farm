@@ -10,6 +10,7 @@ const adminDiscordLink = document.getElementById('admin-discord-link');
 const adminDiscordNote = document.getElementById('admin-discord-note');
 
 let adminDiscordNoteTimer = null;
+let adminSupportDiscord = '';
 
 const ADMIN_GROUPS = ['market', 'harvest', 'minigame', 'world', 'progression', 'tools', 'setup', 'settings'];
 const ADMIN_LANGS = ['en', 'tr', 'de', 'fr', 'it', 'es'];
@@ -274,16 +275,16 @@ function renderSetup() {
         `<div class="admin-node-hint">${s.nodeHint || ''}</div>` +
         '<div id="admin-node-stats" class="admin-node-stats"></div>' +
         '<div class="admin-link-row">' +
-        `<button class="admin-tool" data-action="applyNodes">${s.manageApply || ''}</button>` +
-        `<button class="admin-tool" data-action="nodeStats">${s.manageRefresh || ''}</button>` +
-        `<button class="admin-tool" data-action="clearNodes">${s.manageClear || ''}</button>` +
+        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="applyNodes">${s.manageApply || ''}</button>` +
+        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="nodeStats">${s.manageRefresh || ''}</button>` +
+        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="clearNodes">${s.manageClear || ''}</button>` +
         '</div>' +
         '</div>' +
         '<div class="admin-block">' +
         `<div class="admin-section">${s.toolsTitle || ''}</div>` +
         `<div class="admin-setup-text">${s.toolsBody || ''}</div>` +
         '<div class="admin-link-row">' +
-        `<button class="admin-tool" data-action="openTools">${s.toolsButton || ''}</button>` +
+        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="openTools">${s.toolsButton || ''}</button>` +
         '</div>' +
         '</div>' +
         '<div class="admin-block">' +
@@ -329,9 +330,9 @@ function renderNodeStats() {
 
         return '<div class="admin-node-row">' +
             `<span class="admin-node-name">${row.label || crop}</span>` +
-            `<span class="admin-node-num">${row.file || 0}</span>` +
+            `<span class="admin-node-num">${row.saved || 0}</span>` +
             `<span class="admin-node-num dim">${row.active || 0}</span>` +
-            `<button class="admin-node-clear" data-crop="${crop}" data-label="${setupText.manageRowClear || 'Clear'}">${setupText.manageRowClear || 'Clear'}</button>` +
+            `<button class="ddev-btn ddev-btn--danger ddev-btn--sm admin-node-clear" data-crop="${crop}" data-label="${setupText.manageRowClear || 'Clear'}">${setupText.manageRowClear || 'Clear'}</button>` +
             '</div>';
         }).join('');
 }
@@ -394,10 +395,10 @@ function requestNodeStats(force) {
 function renderRow(def) {
     const raw = currentValue(def);
     const dirty = Object.prototype.hasOwnProperty.call(adminDirty, def.key) ? ' dirty' : '';
-    const badge = def.restart ? `<span class="admin-badge">${text().restart}</span>` : '';
-    const caution = def.caution ? `<span class="admin-caution">${text().caution}</span>` : '';
+    const badge = def.restart ? `<span class="ddev-badge ddev-badge--sunset admin-badge">${text().restart}</span>` : '';
+    const caution = def.caution ? `<span class="ddev-badge ddev-badge--danger admin-caution">${text().caution}</span>` : '';
     const globalBadge = def.global
-        ? `<span class="admin-caution admin-global">${text().globalBadge || 'ALL PLAYERS'}</span>`
+        ? `<span class="ddev-badge ddev-badge--danger admin-caution admin-global">${text().globalBadge || 'ALL PLAYERS'}</span>`
         : '';
 
     const defaultRaw = def.default !== undefined ? def.default : def.value;
@@ -425,7 +426,7 @@ function renderRow(def) {
         control = renderDropdown(def.key, options, String(raw));
     } else {
         control =
-            `<input class="admin-input" type="number" data-key="${def.key}" ` +
+            `<input class="ddev-input admin-input" type="number" data-key="${def.key}" ` +
             `value="${fmtNumber(toDisplay(def, raw))}" ` +
             `min="${fmtNumber(toDisplay(def, def.min))}" ` +
             `max="${fmtNumber(toDisplay(def, def.max))}" ` +
@@ -559,35 +560,35 @@ function renderTools() {
         '<div class="admin-block">' +
         `<div class="admin-section">${text().tabs.tools}</div>` +
         '<div class="admin-link-row">' +
-        `<button class="admin-tool" data-action="resetPrices">${t.resetPrices}</button>` +
-        `<button class="admin-tool" data-action="tickNow">${t.tickNow}</button>` +
-        `<button class="admin-tool" data-action="readyAll">${t.readyAll}</button>` +
-        `<button class="admin-tool" data-action="resync">${t.resync}</button>` +
-        `<button class="admin-tool" data-action="status">${t.status}</button>` +
+        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="resetPrices">${t.resetPrices}</button>` +
+        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="tickNow">${t.tickNow}</button>` +
+        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="readyAll">${t.readyAll}</button>` +
+        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="resync">${t.resync}</button>` +
+        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="status">${t.status}</button>` +
         '</div>' +
         '</div>' +
         '<div class="admin-block">' +
         `<div class="admin-section">${t.pruneLabel}</div>` +
         '<div class="admin-form-row">' +
-        '<input id="admin-prune-days" class="admin-input" type="number" value="30" min="1" step="1">' +
+        '<input id="admin-prune-days" class="ddev-input admin-input" type="number" value="30" min="1" step="1">' +
         `<span class="admin-unit">${t.days}</span>` +
-        `<button class="admin-tool" data-action="pruneLog">${t.prune}</button>` +
+        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="pruneLog">${t.prune}</button>` +
         '</div>' +
         '</div>' +
         '<div class="admin-block">' +
         `<div class="admin-section">${t.giveLabel}</div>` +
         '<div class="admin-form-grid">' +
         `<label class="admin-field"><span class="admin-field-label">${t.playerId}</span>` +
-        '<input id="admin-give-target" class="admin-input" type="number" min="1"></label>' +
+        '<input id="admin-give-target" class="ddev-input admin-input" type="number" min="1"></label>' +
         `<label class="admin-field"><span class="admin-field-label">${t.giveLabel}</span>` +
         `${renderDropdown('giveCrop', cropOptions, 'apple')}</label>` +
         '<label class="admin-field"><span class="admin-field-label">#</span>' +
-        '<input id="admin-give-count" class="admin-input" type="number" value="1" min="1"></label>' +
+        '<input id="admin-give-count" class="ddev-input admin-input" type="number" value="1" min="1"></label>' +
         `<label class="admin-field"><span class="admin-field-label">${qualities[1] || ''}</span>` +
         `${renderDropdown('giveQuality', qualityOptions, '1')}</label>` +
         '</div>' +
         '<div class="admin-link-row">' +
-        `<button class="admin-tool" data-action="giveItem">${t.give}</button>` +
+        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="giveItem">${t.give}</button>` +
         '</div>' +
         '</div>' +
         '<div class="admin-block">' +
@@ -697,6 +698,7 @@ function openAdminPanel(settings) {
 
     renderAll();
     adminContainer.classList.remove('hidden');
+    adminContainer.setAttribute('aria-hidden', 'false');
 }
 
 function updateAdminPanel(settings) {
@@ -707,7 +709,7 @@ function updateAdminPanel(settings) {
 }
 
 function closeAdminPanel() {
-    if (adminContainer) adminContainer.classList.add('hidden');
+    if (adminContainer) { adminContainer.classList.add('hidden'); adminContainer.setAttribute('aria-hidden', 'true'); }
 
     adminDirty = {};
 
@@ -731,8 +733,22 @@ if (adminCloseBtn) {
     adminCloseBtn.addEventListener('click', closeAdminPanel);
 }
 
+function applySupportLinks(support) {
+    const discord = (support && support.discord) || '';
+    adminSupportDiscord = discord;
+
+    const row = document.getElementById('admin-discord-row');
+    const urlEl = document.getElementById('admin-discord-url');
+
+    if (row) row.style.display = discord ? '' : 'none';
+    if (urlEl && discord) {
+        urlEl.textContent = discord.replace(/^https?:\/\//, '').replace(/^www\./, '');
+    }
+}
+
 function selectDiscordInvite() {
-    const url = 'https://discord.gg/Gep3cg64q4';
+    const url = adminSupportDiscord;
+    if (!url) return;
     const area = document.createElement('textarea');
 
     area.value = url;
@@ -1008,6 +1024,7 @@ window.addEventListener('message', function (event) {
     if (!data || !data.action) return;
 
     if (data.action === 'adminOpen') {
+        applySupportLinks(data.support);
         openAdminPanel(data.settings);
     } else if (data.action === 'adminUpdate') {
         updateAdminPanel(data.settings);
@@ -1018,6 +1035,6 @@ window.addEventListener('message', function (event) {
         adminNodeStats = data.data || null;
         renderNodeStats();
     } else if (data.action === 'adminClose') {
-        if (adminContainer) adminContainer.classList.add('hidden');
+        if (adminContainer) { adminContainer.classList.add('hidden'); adminContainer.setAttribute('aria-hidden', 'true'); }
     }
 });

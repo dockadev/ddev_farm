@@ -136,8 +136,8 @@ Actions.setNpcPos = function(src)
 
     local content = table.concat({
         '--[[',
-        '    ddev_farm - Pazar NPC konumu (otomatik olusturuldu)',
-        '    /farmadmin > Setup > "Use my position" ile yazildi.',
+        '    ddev_farm - Market NPC position (generated automatically)',
+        '    Written via /farmadmin > Setup > "Use my position".',
         ']]',
         '',
         ('Config.Market.location.coords = vector4(%.2f, %.2f, %.2f, %.1f)'):format(
@@ -165,7 +165,7 @@ Actions.nodeStats = function()
     for _, zone in ipairs(Config.HarvestZones) do
         stats[zone.crop] = {
             label = zone.label,
-            file = #FarmPos.GetList(zone.crop),
+            saved = #FarmPos.GetList(zone.crop),
             active = #(zone.nodes or {}),
         }
     end

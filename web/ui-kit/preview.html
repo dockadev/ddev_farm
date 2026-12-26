@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DDEV Afterglow UI Kit · Preview</title>
+    <link rel="stylesheet" href="./tokens.css">
+    <link rel="stylesheet" href="./ui-kit.css">
+    <style>
+        html, body { min-height: 100%; }
+
+        .preview {
+            position: relative;
+            isolation: isolate;
+            min-height: 100vh;
+            overflow: hidden;
+            padding: clamp(22px, 4vw, 52px) clamp(16px, 4vw, 48px) 44px;
+            background:
+                radial-gradient(70% 55% at 90% 4%, rgba(255, 122, 69, 0.18), transparent 62%),
+                radial-gradient(52% 46% at 82% 26%, rgba(255, 46, 136, 0.16), transparent 66%),
+                radial-gradient(58% 52% at 4% 100%, rgba(47, 243, 224, 0.11), transparent 64%),
+                linear-gradient(180deg, #0b0819 0%, #07060f 52%, #0a0717 100%);
+        }
+
+        .preview::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -2;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+            background-size: 76px 76px;
+            -webkit-mask-image: radial-gradient(85% 70% at 50% 18%, #000 20%, transparent 100%);
+            mask-image: radial-gradient(85% 70% at 50% 18%, #000 20%, transparent 100%);
+        }
+
+        /* Signature retro sun with horizontal slats */
+        .preview::after {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            top: -120px;
+            right: -80px;
+            width: min(480px, 62vw);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: var(--ddev-sunset-vertical);
+            opacity: 0.3;
+            filter: blur(1px);
+            -webkit-mask-image:
+                linear-gradient(180deg, #000 0 52%, transparent 52%),
+                repeating-linear-gradient(180deg, #000 0 20px, transparent 20px 30px);
+            mask-image:
+                linear-gradient(180deg, #000 0 52%, transparent 52%),
+                repeating-linear-gradient(180deg, #000 0 20px, transparent 20px 30px);
+            pointer-events: none;
+        }
+
+        .preview__wrap {
+            max-width: 1160px;
+            margin: 0 auto;
+        }
+
+        .preview__top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--ddev-space-3);
+        }
+
+        .preview__brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: var(--ddev-text-xs);
+            font-weight: 800;
+            letter-spacing: var(--ddev-tracking-eyebrow);
+            text-transform: uppercase;
+            color: var(--ddev-cream);
+        }
+
+        .preview__brand-sun {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--ddev-sunset-vertical);
+            box-shadow: 0 0 16px rgba(255, 46, 136, 0.65);
+        }
+
+        .preview__hero {
+            padding: clamp(38px, 6vw, 74px) 0 clamp(26px, 4vw, 44px);
+            max-width: 880px;
+        }
+
+        .preview__hero .ddev-eyebrow { margin-bottom: var(--ddev-space-4); }
+
+        .preview__title {
+            font-size: clamp(3.1rem, 8.4vw, 6.2rem);
+            margin: 0;
+        }
+
+        .preview__lead {
+            margin: var(--ddev-space-5) 0 0;
+            max-width: 620px;
+            font-size: var(--ddev-text-lg);
+            line-height: 1.6;
+            color: var(--ddev-mist);
+        }
+
+        .preview__lead strong {
+            color: var(--ddev-cream);
+            font-weight: 800;
+        }
+
+        .preview__section { margin-top: clamp(30px, 4vw, 46px); }
+
+        .preview__section-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: var(--ddev-space-3);
+            margin-bottom: var(--ddev-space-4);
+        }
+
+        .preview__num {
+            font-size: var(--ddev-text-xs);
+            font-weight: 800;
+            letter-spacing: var(--ddev-tracking-eyebrow);
+            color: var(--ddev-aqua);
+        }
+
+        .preview__title-sm {
+            font-size: clamp(1.5rem, 3vw, 2rem);
+        }
+
+        .preview__note {
+            margin-left: auto;
+            font-size: var(--ddev-text-xs);
+            letter-spacing: var(--ddev-tracking-wide);
+            text-transform: uppercase;
+            color: var(--ddev-muted);
+        }
+
+        .preview__panel {
+            padding: clamp(18px, 3vw, 28px);
+            border-radius: var(--ddev-radius-xs);
+            border: 1px solid var(--ddev-border);
+            background: var(--ddev-surface);
+            -webkit-backdrop-filter: blur(16px);
+            backdrop-filter: blur(16px);
+            box-shadow: var(--ddev-shadow-md), var(--ddev-inset-highlight);
+        }
+
+        .preview__group + .preview__group { margin-top: var(--ddev-space-5); }
+
+        .preview__btnrow {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--ddev-space-3);
+        }
+
+        .preview__scrollbox {
+            height: 104px;
+            overflow: hidden;
+            border: 1px solid var(--ddev-border);
+            border-radius: var(--ddev-radius-xs);
+            padding: 2px 8px;
+        }
+
+        .preview__group-label {
+            margin: 0 0 10px;
+            font-size: var(--ddev-text-xs);
+            font-weight: 800;
+            letter-spacing: var(--ddev-tracking-eyebrow);
+            text-transform: uppercase;
+            color: var(--ddev-muted);
+        }
+
+        .preview__cards {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: var(--ddev-space-4);
+        }
+
+        .preview__card-icon {
+            display: grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            margin-bottom: var(--ddev-space-4);
+            border-radius: var(--ddev-radius-xs);
+            background: var(--ddev-sunset-soft);
+            border: 1px solid var(--ddev-border-accent);
+            color: var(--ddev-pink-ink);
+        }
+
+        .preview__card-icon--aqua {
+            background: var(--ddev-aqua-soft);
+            border-color: rgba(47, 243, 224, 0.34);
+            color: var(--ddev-aqua);
+        }
+
+        .preview__split {
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            gap: var(--ddev-space-4);
+            align-items: start;
+        }
+
+        .preview__modal-content p { margin: 0 0 12px; }
+
+        .preview__foot {
+            margin-top: clamp(34px, 5vw, 54px);
+        }
+
+        @media (max-width: 900px) {
+            .preview__cards { grid-template-columns: 1fr; }
+            .preview__split { grid-template-columns: 1fr; }
+            .preview__note { margin-left: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body class="ddev-body">
+    <div class="preview">
+        <div class="preview__wrap">
+            <header class="preview__top">
+                <span class="preview__brand">
+                    <span class="preview__brand-sun" aria-hidden="true"></span>
+                    DDEV Studio
+                </span>
+                <span class="ddev-badge ddev-badge--sunset">Afterglow UI Kit · v1.1.0</span>
+                <span class="ddev-badge">FiveM · Lua + NUI</span>
+            </header>
+
+            <section class="preview__hero">
+                <p class="ddev-eyebrow">Signature interface system</p>
+                <h1 class="ddev-display preview__title">
+                    Sunset glass.<br>
+                    <span class="ddev-display--sunset">Built for FiveM.</span>
+                </h1>
+                <p class="preview__lead">
+                    One consistent look for every DDEV Studio script: <strong>midnight glass</strong>,
+                    a <strong>sunset gradient</strong> and an <strong>aqua signal</strong>. Every DDEV script
+                    serves this kit from <span class="ddev-code">web/ui-kit/</span> — reuse these primitives
+                    instead of rebuilding them.
+                </p>
+            </section>
+
+            <section class="preview__section" aria-label="Buttons">
+                <div class="preview__section-head">
+                    <span class="preview__num">01</span>
+                    <h2 class="ddev-display preview__title-sm">Buttons</h2>
+                    <span class="preview__note">8px controls · glossy primary</span>
+                </div>
+                <div class="preview__panel">
+                    <div class="preview__group">
+                        <p class="preview__group-label">Variants</p>
+                        <div class="preview__btnrow">
+                            <button type="button" class="ddev-btn ddev-btn--primary">Primary action</button>
+                            <button type="button" class="ddev-btn ddev-btn--glass">Glass</button>
+                            <button type="button" class="ddev-btn ddev-btn--aqua">Aqua</button>
+                            <button type="button" class="ddev-btn ddev-btn--danger">Danger</button>
+                            <button type="button" class="ddev-btn ddev-btn--ghost">Ghost</button>
+                            <button type="button" class="ddev-btn ddev-btn--glass ddev-btn--icon" aria-label="Add item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="preview__group">
+                        <p class="preview__group-label">Sizes &amp; states</p>
+                        <div class="preview__btnrow">
+                            <button type="button" class="ddev-btn ddev-btn--primary ddev-btn--sm">Small</button>
+                            <button type="button" class="ddev-btn ddev-btn--primary">Default</button>
+                            <button type="button" class="ddev-btn ddev-btn--primary ddev-btn--lg">Large</button>
+                            <button type="button" class="ddev-btn ddev-btn--glass" disabled>Disabled</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="preview__section" aria-label="Cards">
+                <div class="preview__section-head">
+                    <span class="preview__num">02</span>
+                    <h2 class="ddev-display preview__title-sm">Cards &amp; badges</h2>
+                    <span class="preview__note">Glass surface · 8px radius</span>
+                </div>
+                <div class="preview__cards">
+                    <article class="ddev-card ddev-card--interactive">
+                        <div class="preview__card-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.5"/></svg>
+                        </div>
+                        <header class="ddev-card__header">
+                            <h3 class="ddev-card__title">Sunset surface</h3>
+                            <span class="ddev-badge ddev-badge--sunset">Free</span>
+                        </header>
+                        <p class="ddev-card__text">
+                            Default glass card with a strong border and corner bloom.
+                            Use it for menus, summaries and feature tiles.
+                        </p>
+                        <footer class="ddev-card__footer">
+                            <button type="button" class="ddev-btn ddev-btn--primary ddev-btn--sm">Open panel</button>
+                            <span class="ddev-badge ddev-badge--plain">Lua + NUI</span>
+                        </footer>
+                    </article>
+
+                    <article class="ddev-card ddev-card--aqua ddev-card--interactive">
+                        <div class="preview__card-icon preview__card-icon--aqua" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 14.7 9l6.5.6-4.9 4.3 1.5 6.3L12 16.9 6.2 20.2l1.5-6.3L2.8 9.6 9.3 9 12 2.8Z"/></svg>
+                        </div>
+                        <header class="ddev-card__header">
+                            <h3 class="ddev-card__title">Aqua accent</h3>
+                            <span class="ddev-badge ddev-badge--aqua">Verified</span>
+                        </header>
+                        <p class="ddev-card__text">
+                            Use the aqua variant for health checks, success states and secondary
+                            highlights that need to feel cooler than the sunset lane.
+                        </p>
+                        <footer class="ddev-card__footer">
+                            <span class="ddev-badge ddev-badge--aqua">Stable</span>
+                            <span class="ddev-badge">v1.1.0</span>
+                        </footer>
+                    </article>
+
+                    <article class="ddev-card ddev-card--flat">
+                        <div class="preview__card-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z"/><path d="M12 12v9M4 7.5 12 12l8-4.5"/></svg>
+                        </div>
+                        <header class="ddev-card__header">
+                            <h3 class="ddev-card__title">Quiet tile</h3>
+                            <span class="ddev-badge ddev-badge--sun">Template</span>
+                        </header>
+                        <p class="ddev-card__text">
+                            A flat, no-blur surface for dense lists and nested content. Same radius,
+                            same borders, less visual weight.
+                        </p>
+                        <footer class="ddev-card__footer">
+                            <span class="ddev-badge ddev-badge--plain">Zero blur</span>
+                            <span class="ddev-badge ddev-badge--plain">Fast</span>
+                        </footer>
+                    </article>
+                </div>
+            </section>
+
+            <section class="preview__section" aria-label="Fields, toasts and modal">
+                <div class="preview__section-head">
+                    <span class="preview__num">03</span>
+                    <h2 class="ddev-display preview__title-sm">Feedback</h2>
+                    <span class="preview__note">Fields · toasts · modal</span>
+                </div>
+                <div class="preview__split">
+                    <div class="preview__panel">
+                        <div class="preview__group">
+                            <p class="preview__group-label">Fields</p>
+                            <div class="ddev-stack">
+                                <label class="ddev-field">
+                                    <span class="ddev-label">Server name</span>
+                                    <input class="ddev-input" type="text" placeholder="Los Santos Afterglow RP">
+                                    <span class="ddev-hint">Inputs use the same glass border and aqua focus ring.</span>
+                                </label>
+                                <label class="ddev-field">
+                                    <span class="ddev-label">Quality preset</span>
+                                    <select class="ddev-select">
+                                        <option>Performance</option>
+                                        <option selected>Balanced</option>
+                                        <option>Cinematic</option>
+                                    </select>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="preview__group">
+                            <p class="preview__group-label">Toast notifications</p>
+                            <div class="preview__btnrow">
+                                <button type="button" class="ddev-btn ddev-btn--glass ddev-btn--sm" data-toast="info">Info</button>
+                                <button type="button" class="ddev-btn ddev-btn--glass ddev-btn--sm" data-toast="success">Success</button>
+                                <button type="button" class="ddev-btn ddev-btn--glass ddev-btn--sm" data-toast="warning">Warning</button>
+                                <button type="button" class="ddev-btn ddev-btn--glass ddev-btn--sm" data-toast="error">Error</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="preview__panel">
+                        <div class="preview__group">
+                            <p class="preview__group-label">Modal primitive</p>
+                            <p class="ddev-card__text" style="margin-bottom: 16px;">
+                                Accessible glass dialog with backdrop blur, Escape-to-close, focus trap
+                                and focus restore. Open it with a data attribute or <span class="ddev-code">DDEV.openModal()</span>.
+                            </p>
+                            <button type="button" class="ddev-btn ddev-btn--primary" data-ddev-modal-open="preview-modal">
+                                Open modal
+                            </button>
+                        </div>
+                        <hr class="ddev-divider">
+                        <div class="preview__group">
+                            <p class="preview__group-label">Brand footer</p>
+                            <p class="ddev-card__text">
+                                Every panel closes with the quiet DDEV Studio signature.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="preview__section" aria-label="Rows, switch and numbers">
+                <div class="preview__section-head">
+                    <span class="preview__num">04</span>
+                    <h2 class="ddev-display preview__title-sm">Rows &amp; helpers</h2>
+                    <span class="preview__note">Flat rows · switch · display numbers · scroll</span>
+                </div>
+                <div class="preview__split">
+                    <div class="preview__panel">
+                        <div class="preview__group">
+                            <p class="preview__group-label">Flat hairline rows</p>
+                            <div class="ddev-row"><span>Default row</span><span class="ddev-num ddev-num--sm">128</span></div>
+                            <div class="ddev-row is-active"><span>Active / current state</span><span class="ddev-num">$1,240</span></div>
+                            <div class="ddev-row is-done"><span>Completed row</span><span class="ddev-num ddev-num--lg">+6.2%</span></div>
+                            <div class="ddev-row is-dirty"><span>Dirty / unsaved state</span><span class="ddev-num">42</span></div>
+                        </div>
+                        <div class="preview__group">
+                            <p class="preview__group-label">Switch &amp; display numbers</p>
+                            <div class="preview__btnrow">
+                                <button type="button" class="ddev-switch" role="switch" aria-checked="false" aria-label="Demo switch off"></button>
+                                <button type="button" class="ddev-switch on" role="switch" aria-checked="true" aria-label="Demo switch on"></button>
+                                <span class="ddev-num ddev-num--sm">42</span>
+                                <span class="ddev-num">729</span>
+                                <span class="ddev-num ddev-num--lg">$56.08</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="preview__panel">
+                        <div class="preview__group">
+                            <p class="preview__group-label">Thin scroll area</p>
+                            <div class="ddev-scroll preview__scrollbox">
+                                <div class="ddev-row"><span>Scroll row one</span><span class="ddev-num ddev-num--sm">01</span></div>
+                                <div class="ddev-row"><span>Scroll row two</span><span class="ddev-num ddev-num--sm">02</span></div>
+                                <div class="ddev-row"><span>Scroll row three</span><span class="ddev-num ddev-num--sm">03</span></div>
+                                <div class="ddev-row"><span>Scroll row four</span><span class="ddev-num ddev-num--sm">04</span></div>
+                                <div class="ddev-row"><span>Scroll row five</span><span class="ddev-num ddev-num--sm">05</span></div>
+                            </div>
+                        </div>
+                        <div class="preview__group">
+                            <p class="preview__group-label">Block button</p>
+                            <button type="button" class="ddev-btn ddev-btn--primary ddev-btn--block">Full-width action</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <footer class="ddev-brand-footer preview__foot">
+                <span class="ddev-brand-footer__mark">
+                    <span class="ddev-brand-footer__sun" aria-hidden="true"></span>
+                    <span class="ddev-brand-footer__name">DDEV Studio</span>
+                </span>
+                <span class="ddev-brand-footer__meta">Afterglow UI Kit · v1.1.0 · Free forever</span>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="ddev-modal" id="preview-modal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+        <div class="ddev-modal__backdrop" data-ddev-modal-close></div>
+        <div class="ddev-modal__panel" role="document">
+            <header class="ddev-modal__header">
+                <div>
+                    <p class="ddev-modal__eyebrow">Afterglow primitive</p>
+                    <h2 class="ddev-modal__title" id="preview-modal-title">Sunset glass dialog</h2>
+                </div>
+                <button type="button" class="ddev-btn ddev-btn--glass ddev-btn--icon ddev-btn--sm" data-ddev-modal-close aria-label="Close dialog">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></svg>
+                </button>
+            </header>
+            <div class="ddev-modal__body preview__modal-content">
+                <p>
+                    This dialog is keyboard friendly: <strong>Escape</strong> closes it, backdrop clicks
+                    dismiss it, Tab stays inside, and focus returns to the button that opened it.
+                </p>
+                <p class="ddev-muted">
+                    Swap the title, body and footer buttons in your script — the shell stays the same.
+                </p>
+            </div>
+            <footer class="ddev-modal__footer">
+                <button type="button" class="ddev-btn ddev-btn--ghost" data-ddev-modal-close>Cancel</button>
+                <button type="button" class="ddev-btn ddev-btn--primary" id="preview-modal-confirm">Confirm</button>
+            </footer>
+        </div>
+    </div>
+
+    <script src="./ui-kit.js"></script>
+    <script>
+        (function () {
+            "use strict";
+
+            var messages = {
+                info: { title: "Heads up", message: "The market refreshes every 10 minutes." },
+                success: { title: "Saved", message: "Your Afterglow settings are live." },
+                warning: { title: "Low stock", message: "Only 2 crates left at this price." },
+                error: { title: "Action failed", message: "The server rejected the request. Try again." }
+            };
+
+            document.addEventListener("click", function (event) {
+                var trigger = event.target.closest("[data-toast]");
+                if (!trigger) return;
+                var type = trigger.getAttribute("data-toast");
+                var copy = messages[type] || messages.info;
+                DDEV.toast({ type: type, title: copy.title, message: copy.message });
+            });
+
+            document.querySelectorAll(".ddev-switch").forEach(function (sw) {
+                sw.addEventListener("click", function () {
+                    var on = sw.classList.toggle("on");
+                    sw.setAttribute("aria-checked", on ? "true" : "false");
+                });
+            });
+
+            var confirm = document.getElementById("preview-modal-confirm");
+            if (confirm) {
+                confirm.addEventListener("click", function () {
+                    DDEV.closeModal("preview-modal");
+                    DDEV.toast({
+                        type: "success",
+                        title: "Confirmed",
+                        message: "Modal action completed."
+                    });
+                });
+            }
+        })();
+    </script>
+</body>
+</html>

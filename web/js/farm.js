@@ -99,7 +99,7 @@ function renderFarmRoadmap(d) {
         return '<div class="farm-roadmap-row' + state + '">' +
             `<span class="farm-roadmap-lv">Lv. ${lvl.level}</span>` +
             `<span class="farm-roadmap-at">${fmtNumber(lvl.at)} ${t('farmUnits')}</span>` +
-            `<span class="farm-roadmap-bonus">+${pct}%</span>` +
+            `<span class="ddev-badge ddev-badge--aqua farm-roadmap-bonus">+${pct}%</span>` +
             '</div>';
     }).join('');
 }
@@ -141,6 +141,10 @@ function renderFarm() {
         }
     }
 
+    if (farmFindBtn) {
+        farmFindBtn.classList.toggle('hidden', d.finderEnabled === false);
+    }
+
     renderFarmRoadmap(d);
 
     const totals = d.totals || {};
@@ -169,12 +173,13 @@ function openFarmPanel(data) {
 
     renderFarm();
     farmContainer.classList.remove('hidden');
+    farmContainer.setAttribute('aria-hidden', 'false');
 }
 
 function closeFarmPanel() {
     if (!farmContainer) return;
 
-    farmContainer.classList.add('hidden');
+    farmContainer.classList.add('hidden'); farmContainer.setAttribute('aria-hidden', 'true');
 
     fetch('https://ddev_farm/closeFarm', { method: 'POST' });
 }
@@ -206,6 +211,15 @@ if (farmSaveBtn) {
 }
 
 const farmCloseBtn = document.getElementById('farm-close');
+const farmFindBtn = document.getElementById('farm-find');
+
+if (farmFindBtn) {
+    farmFindBtn.addEventListener('click', function () {
+        fetch('https://ddev_farm/findNearestPlant', { method: 'POST' })
+            .catch(function () {})
+            .then(function () { closeFarmPanel(); });
+    });
+}
 
 if (farmCloseBtn) {
     farmCloseBtn.addEventListener('click', closeFarmPanel);
@@ -218,6 +232,6 @@ window.addEventListener('message', function (event) {
     if (data.action === 'farmOpen') {
         openFarmPanel(data.data);
     } else if (data.action === 'farmClose') {
-        if (farmContainer) farmContainer.classList.add('hidden');
+        if (farmContainer) farmContainer.classList.add('hidden'); farmContainer.setAttribute('aria-hidden', 'true');
     }
 });

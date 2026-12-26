@@ -7,6 +7,7 @@ local menuOpen = false
 local menuId = nil
 local menuMarker = nil
 local lastSignature = nil
+local suppressMarker = false
 
 local function IsBlocked()
     return IsPauseMenuActive()
@@ -208,7 +209,6 @@ end)
 local cacheAt = 0
 local cacheBlocked = false
 local cacheX, cacheY, cacheZ = 0.0, 0.0, 0.0
-local suppressMarker = false
 
 local nearestAt = 0
 local nearestId = nil

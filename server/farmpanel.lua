@@ -6,6 +6,7 @@ local DEFAULT_PREFS = { levelUp = true, sounds = true }
 
 local prefsCache = {}
 local lastOpen = {}
+local sourceIdentifiers = {}
 
 function FarmPanel.Load()
     MySQL.query.await([[CREATE TABLE IF NOT EXISTS ddev_farm_prefs (
@@ -133,6 +134,7 @@ RegisterNetEvent('ddev_farm:openFarm', function()
     CreateThread(function()
         local identifier = Bridge.GetIdentifier(source)
         if not identifier then return end
+        sourceIdentifiers[source] = identifier
 
         local info = Progression.GetInfo(source)
         local totals = FarmPanel.GetTotals(identifier)
@@ -153,6 +155,7 @@ RegisterNetEvent('ddev_farm:openFarm', function()
             nextAt = info.nextAt,
             nextBonus = info.nextBonus,
             enabled = info.enabled,
+            finderEnabled = Config.Finder and Config.Finder.enabled ~= false,
             levels = Progression.GetLevels(),
             crops = crops,
             totals = totals,
@@ -170,6 +173,7 @@ RegisterNetEvent('ddev_farm:saveFarmPrefs', function(prefs)
 
     local identifier = Bridge.GetIdentifier(source)
     if not identifier then return end
+    sourceIdentifiers[source] = identifier
 
     FarmPanel.SetPrefs(identifier, prefs)
 
@@ -179,6 +183,11 @@ end)
 AddEventHandler('playerDropped', function()
     local source = source
 
-    prefsCache[Bridge.GetIdentifier(source) or ''] = nil
+    local identifier = sourceIdentifiers[source] or Bridge.GetIdentifier(source)
+    if identifier then
+        prefsCache[identifier] = nil
+    end
+
+    sourceIdentifiers[source] = nil
     lastOpen[source] = nil
 end)

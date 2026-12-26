@@ -79,32 +79,15 @@ CreateThread(function()
     end
 end)
 
-RegisterNetEvent('ddev_farm:openMarket', function(prices, stock, progress)
-    local focus = DdevFarm.marketFocus
-    DdevFarm.marketFocus = nil
-
-    if focus and NUI and NUI.SendSellCard then
-        NUI.SendSellCard(prices, stock, progress, focus)
-    elseif NUI and NUI.OpenMarket then
-        NUI.OpenMarket(prices, stock, progress)
+RegisterNetEvent('ddev_farm:openMarket', function(prices, stock, progress, crates)
+    if NUI and NUI.OpenMarket then
+        NUI.OpenMarket(prices, stock, progress, nil, crates)
     end
 end)
 
-RegisterNetEvent('ddev_farm:marketPreview', function(prices, stock, progress)
-    DdevFarm.marketPreview = {
-        prices = prices,
-        stock = stock,
-        progress = progress,
-    }
-
-    if NUI and NUI.SendPreview then
-        NUI.SendPreview(prices, stock, progress)
-    end
-end)
-
-RegisterNetEvent('ddev_farm:refreshMarket', function(prices, stock, progress)
+RegisterNetEvent('ddev_farm:refreshMarket', function(prices, stock, progress, crates)
     if NUI and NUI.SetPrices then
-        NUI.SetPrices(prices, stock, progress)
+        NUI.SetPrices(prices, stock, progress, crates)
     end
 end)
 

@@ -104,11 +104,7 @@ CreateThread(function()
 
     marketNpc = SpawnStaticPed(market)
 
-    local options = {}
-
-    for _, crop in ipairs(Config.Crops) do
-        options[#options + 1] = { key = crop.key, label = crop.label, crop = crop.key }
-    end
+    local options = { { key = 'market', label = L('openMarket') } }
 
     Marker.Add({
         id = 'market_npc',
@@ -117,30 +113,14 @@ CreateThread(function()
         offsetZ = 0.75,
         range = Config.Marker and Config.Marker.interactRange or 1.0,
         drawDistance = Config.Marker and Config.Marker.drawDistance or 3.0,
-        prompt = L('options'),
-        menuTitle = L('whatToSell'),
+        prompt = L('openMarket'),
         options = options,
         event = 'ddev_farm:markerAction',
     })
 end)
 
-AddEventHandler('ddev_farm:markerMenuOpened', function(id)
-    if id ~= 'market_npc' then return end
-
-    TriggerServerEvent('ddev_farm:prefetchMarket')
-end)
-
 AddEventHandler('ddev_farm:markerAction', function(id, option)
     if id ~= 'market_npc' then return end
-    if not Config.CropMap[option] then return end
-
-    DdevFarm.marketFocus = option
-
-    local preview = DdevFarm.marketPreview
-
-    if preview and NUI and NUI.SendSellCard then
-        NUI.SendSellCard(preview.prices, preview.stock, preview.progress, option)
-    end
 
     TriggerServerEvent('ddev_farm:openMarket')
 end)

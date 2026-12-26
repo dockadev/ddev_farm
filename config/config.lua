@@ -34,7 +34,7 @@ Config.DisplayMetadata = {
 }
 
 Config.SkillCheck = {
-    engine = 'ox',
+    engine = 'custom',
 
     duration = 3200,
 
@@ -60,6 +60,45 @@ Config.HarvestFlow = {
     bonusChance = 0.08,
 
     bonusExtraItemChance = 0.5,
+}
+
+Config.Streak = {
+    enabled = true,
+
+    -- A harvest must be completed within this window to keep the streak alive.
+    windowMs = 90000,
+
+    -- Streak bonuses start at this streak value (the HUD pill shows from 2).
+    minStreak = 3,
+
+    qualityBonusChancePerStreak = 0.01,
+    maxQualityBonusChance = 0.15,
+
+    yieldBonusChancePerStreak = 0.01,
+    maxYieldBonusChance = 0.10,
+}
+
+Config.Packaging = {
+    enabled = true,
+
+    emptyCrateItem = 'empty_crate',
+    crateItem = 'farm_crate',
+
+    emptyCratePrice = 25,
+    requiredCount = 10,
+
+    payoutMultiplier = 1.10,
+    priceImpactWeight = 0.5,
+
+    allowSpoiled = true,
+}
+
+Config.Finder = {
+    enabled = true,
+    blipColor = 2,
+    blipScale = 0.9,
+    timeoutMs = 300000,
+    arriveRadius = 5.0,
 }
 
 Config.CropPropModel = {
@@ -136,7 +175,6 @@ Config.BlipRadarRange = 150.0
 
 Config.Support = {
     discord = 'https://discord.gg/Gep3cg64q4',
-    store = '',
 }
 
 Config.Progression = {

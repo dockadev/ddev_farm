@@ -19,7 +19,9 @@ CreateThread(function()
 
     Market.Load()
 
-    Farm.Load()
+    FarmPos.Load()
+
+    Farm.ApplyNodes()
 
     Market.Start()
 

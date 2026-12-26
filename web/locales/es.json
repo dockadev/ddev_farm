@@ -53,5 +53,12 @@
   "farmToNext": "faltan {0}",
   "farmUnits": "Unidades",
   "farmPerUnit": "por Unidad",
-  "farmAverage": "prom."
+  "farmAverage": "prom.",
+  "cratesTitle": "Cajas",
+  "emptyCrates": "Cajas vacías",
+  "buyEmptyCrate": "Comprar caja vacía",
+  "packCrate": "Empacar x{0}",
+  "sellCrate": "Vender caja",
+  "cratesHint": "Empaca {0} productos de la misma calidad en una caja y véndela a granel.",
+  "farmFindNearest": "Buscar planta madura más cercana"
 }

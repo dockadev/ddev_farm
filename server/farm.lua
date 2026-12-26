@@ -23,22 +23,30 @@ function Farm.ApplyNodes()
     local summary = {}
 
     for _, zone in ipairs(Config.HarvestZones) do
-        local points = FarmPos and FarmPos.GetList and FarmPos.GetList(zone.crop) or {}
-        local model = Config.CropPropModel[zone.crop] or 'prop_bush_grape_01'
-        local list = {}
+        local hasSaved = FarmPos and FarmPos.HasSavedPoints and FarmPos.HasSavedPoints(zone.crop)
+        local wasCleared = FarmPos and FarmPos.IsCleared and FarmPos.IsCleared(zone.crop)
 
-        for i, p in ipairs(points) do
-            list[i] = {
-                id = ('node_%s_%d'):format(zone.crop, i),
-                coords = vector3(p.x, p.y, p.z),
-                model = model,
-                heading = p.h,
-                charges = 3,
-            }
+        if hasSaved then
+            local points = FarmPos.GetList(zone.crop)
+            local model = Config.CropPropModel[zone.crop] or 'prop_bush_grape_01'
+            local list = {}
+
+            for i, p in ipairs(points) do
+                list[i] = {
+                    id = p.id or ('node_%s_%d'):format(zone.crop, i),
+                    coords = vector3(p.x, p.y, p.z),
+                    model = model,
+                    heading = p.h,
+                    charges = p.charges or 3,
+                }
+            end
+
+            zone.nodes = list
+        elseif wasCleared then
+            zone.nodes = {}
         end
 
-        zone.nodes = list
-        summary[zone.crop] = #list
+        summary[zone.crop] = #(zone.nodes or {})
     end
 
     Farm.Load()
@@ -84,9 +92,18 @@ function Farm.Load()
             `planted_at` BIGINT NOT NULL,
             `grow_at` BIGINT NOT NULL,
             `harvested` TINYINT NOT NULL DEFAULT 0,
+            `charges_left` INT NOT NULL DEFAULT 3,
             UNIQUE KEY `uniq_node` (`node_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ]])
+
+    local chargeCol = MySQL.single.await([[
+        SELECT COUNT(*) AS c FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ddev_farm_plants' AND COLUMN_NAME = 'charges_left'
+    ]])
+    if not chargeCol or tonumber(chargeCol.c) == 0 then
+        MySQL.query.await('ALTER TABLE `ddev_farm_plants` ADD COLUMN `charges_left` INT NOT NULL DEFAULT 3')
+    end
 
     local rows = MySQL.query.await('SELECT * FROM ddev_farm_plants')
 
@@ -117,9 +134,19 @@ function Farm.Load()
                 end
             else
                 MySQL.insert.await(
-                    'INSERT INTO ddev_farm_plants (node_id, owner, crop, planted_at, grow_at, harvested) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE node_id = node_id',
-                    { node.id, '', zone.crop, now, now, 0 }
+                    'INSERT INTO ddev_farm_plants (node_id, owner, crop, planted_at, grow_at, harvested, charges_left) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE node_id = node_id',
+                    { node.id, '', zone.crop, now, now, 0, node.charges or 3 }
                 )
+            end
+
+            local savedCharges = saved and tonumber(saved.charges_left)
+            local chargesLeft = node.charges or 1
+            if saved then
+                if tonumber(saved.harvested) == 1 then
+                    chargesLeft = 0
+                elseif savedCharges ~= nil then
+                    chargesLeft = math.max(0, math.min(node.charges or 1, savedCharges))
+                end
             end
 
             nodes[node.id] = {
@@ -134,7 +161,7 @@ function Farm.Load()
                 respawn = node.respawn or zone.respawn or 1800,
                 branches = node.branches,
                 charges = node.charges or 1,
-                chargesLeft = node.charges or 1,
+                chargesLeft = chargesLeft,
                 ready = ready,
                 harvestable = harvestable,
             }
@@ -220,10 +247,11 @@ function Farm.SetNodeReady(nodeId)
 
     node.ready = true
     node.harvestable = true
+    node.chargesLeft = node.charges or 1
 
     MySQL.update.await(
-        'UPDATE ddev_farm_plants SET harvested = 0, grow_at = ? WHERE node_id = ?',
-        { os.time(), nodeId }
+        'UPDATE ddev_farm_plants SET harvested = 0, grow_at = ?, charges_left = ? WHERE node_id = ?',
+        { os.time(), node.chargesLeft, nodeId }
     )
 
     return true
@@ -328,6 +356,10 @@ function Farm.ConsumeNode(nodeId, owner)
     TriggerClientEvent('ddev_farm:nodeCharges', -1, nodeId, node.chargesLeft)
 
     if node.chargesLeft > 0 then
+        MySQL.update(
+            'UPDATE ddev_farm_plants SET charges_left = ? WHERE node_id = ?',
+            { node.chargesLeft, nodeId }
+        )
         return
     end
 
@@ -338,7 +370,7 @@ function Farm.ConsumeNode(nodeId, owner)
     local readyAt = now + math.floor(node.respawn / 1000)
 
     MySQL.update(
-        'UPDATE ddev_farm_plants SET owner = ?, harvested = 1, grow_at = ? WHERE node_id = ?',
+        'UPDATE ddev_farm_plants SET owner = ?, harvested = 1, grow_at = ?, charges_left = 0 WHERE node_id = ?',
         { owner or '', readyAt, nodeId }
     )
 
@@ -354,8 +386,8 @@ function Farm.ConsumeNode(nodeId, owner)
             n.chargesLeft = n.charges or 1
 
             MySQL.update(
-                'UPDATE ddev_farm_plants SET harvested = 0, grow_at = ? WHERE node_id = ?',
-                { os.time(), nodeId }
+                'UPDATE ddev_farm_plants SET harvested = 0, grow_at = ?, charges_left = ? WHERE node_id = ?',
+                { os.time(), n.chargesLeft, nodeId }
             )
 
             TriggerClientEvent('ddev_farm:nodeUpdate', -1, nodeId, true)
@@ -379,9 +411,10 @@ function Farm.RefreshNodes()
                 if tonumber(row.harvested) == 1 and now >= (tonumber(row.grow_at) or 0) then
                     n.ready = true
                     n.harvestable = true
+                    n.chargesLeft = n.charges or 1
                     MySQL.update.await(
-                        'UPDATE ddev_farm_plants SET harvested = 0, grow_at = ? WHERE node_id = ?',
-                        { now, n.id })
+                        'UPDATE ddev_farm_plants SET harvested = 0, grow_at = ?, charges_left = ? WHERE node_id = ?',
+                        { now, n.chargesLeft, n.id })
 
                     TriggerClientEvent('ddev_farm:nodeUpdate', -1, n.id, true)
                 end

@@ -53,5 +53,12 @@
   "farmToNext": "encore {0}",
   "farmUnits": "Unités",
   "farmPerUnit": "par Unité",
-  "farmAverage": "moy."
+  "farmAverage": "moy.",
+  "cratesTitle": "Caisses",
+  "emptyCrates": "Caisses vides",
+  "buyEmptyCrate": "Acheter une caisse vide",
+  "packCrate": "Pack x{0}",
+  "sellCrate": "Vendre la caisse",
+  "cratesHint": "Mets {0} produits de même qualité en caisse et vends-la en gros.",
+  "farmFindNearest": "Trouver la plante mûre la plus proche"
 }

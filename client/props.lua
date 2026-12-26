@@ -1,6 +1,7 @@
 -- Client - crop prop streaming.
 
 local spawned = {}
+local failedModels = {}
 
 local function Inside(coords, center, limit)
     local dx, dy, dz = coords.x - center.x, coords.y - center.y, coords.z - center.z
@@ -18,6 +19,16 @@ local function NormalizeModel(model)
     end
 
     return joaat(model)
+end
+
+local function ModelKey(node)
+    local hash = NormalizeModel(node.model)
+    if hash then return hash end
+    return 'raw:' .. tostring(node.model)
+end
+
+local function IsFailedModel(node)
+    return failedModels[ModelKey(node)] == true
 end
 
 local function LoadModel(hash, timeout)
@@ -42,9 +53,9 @@ local function LoadModel(hash, timeout)
 end
 
 local function RemoveAll()
-    for _, obj in pairs(spawned) do
-        if DoesEntityExist(obj) then
-            DeleteObject(obj)
+    for _, entry in pairs(spawned) do
+        if entry.obj and DoesEntityExist(entry.obj) then
+            DeleteObject(entry.obj)
         end
     end
 
@@ -56,15 +67,20 @@ local function SpawnNode(node)
     if not node.coords or not node.model then return end
     if spawned[node.id] then return end
 
+    local key = ModelKey(node)
+    if failedModels[key] then return end
+
     local hash = NormalizeModel(node.model)
 
     if not hash then
-        print(('^3[ddev_farm]^7 Invalid model: %s (%s)'):format(tostring(node.model), node.id))
+        failedModels[key] = true
+        print(('^3[ddev_farm]^7 Invalid model: %s (%s) - skipping its nodes'):format(tostring(node.model), node.id))
         return
     end
 
     if not LoadModel(hash) then
-        print(('^3[ddev_farm]^7 Model failed to load: %s (%s)'):format(tostring(node.model), node.id))
+        failedModels[key] = true
+        print(('^3[ddev_farm]^7 Model failed to load: %s (%s) - skipping its nodes (install the prop pack or change Config.CropPropModel)'):format(tostring(node.model), node.id))
         return
     end
 
@@ -96,7 +112,7 @@ local function SpawnNode(node)
 
     SetEntityCollision(obj, collide)
 
-    spawned[node.id] = obj
+    spawned[node.id] = { obj = obj, coords = coords }
 end
 
 RegisterNetEvent('ddev_farm:setupNodes', function(nodeList)
@@ -157,14 +173,23 @@ CreateThread(function()
                 local c = node.coords
 
                 if c then
-                    local obj = spawned[node.id]
+                    local entry = spawned[node.id]
+                    local obj = entry and entry.obj
 
-                    if obj and not DoesEntityExist(obj) then
+                    if entry and (not obj or not DoesEntityExist(obj)) then
                         spawned[node.id] = nil
+                        entry = nil
                         obj = nil
                     end
 
-                    if not obj and budget > 0 and Inside(c, coords, spawnDist) then
+                    if entry and obj and not Inside(entry.coords or c, coords, spawnDist + 50.0) then
+                        DeleteObject(obj)
+                        spawned[node.id] = nil
+                        entry = nil
+                        obj = nil
+                    end
+
+                    if not obj and not IsFailedModel(node) and budget > 0 and Inside(c, coords, spawnDist) then
                         SpawnNode(node)
                         budget = budget - 1
                     end
