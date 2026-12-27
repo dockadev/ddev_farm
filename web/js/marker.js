@@ -11,7 +11,7 @@
         el.className = 'marker';
         el.dataset.id = id;
         el.innerHTML =
-            '<span class="marker-card">' +
+            '<span class="marker-card paper">' +
             '<span class="marker-diamond"><span class="marker-key">E</span></span>' +
             '<span class="marker-label"></span>' +
             '</span>';
@@ -95,7 +95,7 @@
         };
 
         menuEl = document.createElement('div');
-        menuEl.className = 'marker-menu';
+        menuEl.className = 'marker-menu paper';
 
         const title = data.title
             ? `<div class="marker-menu-title">${data.title}</div>`
@@ -106,8 +106,8 @@
             const color = crop && typeof CROP_COLORS !== 'undefined' ? (CROP_COLORS[crop] || '') : '';
             const icon = crop ? `<img src="images/${crop}.png" alt="">` : '';
 
-            return `<button class="ddev-btn ddev-btn--ghost ddev-btn--sm marker-option" data-option="${option.key}" ` +
-                `style="--opt-accent:${color};--opt-soft:${hexToRgba(color || '#ff9f1c', 0.18)}">` +
+            return `<button class="btn btn--ghost btn--sm marker-option" data-option="${option.key}" ` +
+                `style="--opt-accent:${color};--opt-soft:${hexToRgba(color || '#8a3527', 0.18)}">` +
                 `${icon}<span>${option.label}</span></button>`;
         }).join('');
 
@@ -123,7 +123,7 @@
     function hexToRgba(hex, alpha) {
         const value = (hex || '').replace('#', '');
 
-        if (value.length !== 6) return `rgba(255, 159, 28, ${alpha})`;
+        if (value.length !== 6) return `rgba(138, 53, 39, ${alpha})`;
 
         const r = parseInt(value.slice(0, 2), 16);
         const g = parseInt(value.slice(2, 4), 16);

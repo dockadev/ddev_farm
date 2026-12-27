@@ -99,7 +99,7 @@ function renderFarmRoadmap(d) {
         return '<div class="farm-roadmap-row' + state + '">' +
             `<span class="farm-roadmap-lv">Lv. ${lvl.level}</span>` +
             `<span class="farm-roadmap-at">${fmtNumber(lvl.at)} ${t('farmUnits')}</span>` +
-            `<span class="ddev-badge ddev-badge--aqua farm-roadmap-bonus">+${pct}%</span>` +
+            `<span class="farm-roadmap-bonus">+${pct}%</span>` +
             '</div>';
     }).join('');
 }

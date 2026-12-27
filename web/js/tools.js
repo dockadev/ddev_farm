@@ -11,7 +11,7 @@ function toolsInput(id) {
 function toolsHexToRgba(hex, alpha) {
     const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '');
 
-    if (!m) return `rgba(255, 255, 255, ${alpha})`;
+    if (!m) return `rgba(138, 53, 39, ${alpha})`;
 
     return `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${alpha})`;
 }
@@ -23,12 +23,6 @@ function applyToolsAccent(crop) {
     if (panel) {
         panel.style.setProperty('--tools-accent', color);
         panel.style.setProperty('--tools-accent-soft', toolsHexToRgba(color, 0.1));
-
-        const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(color || '');
-        if (m) {
-            const luminance = 0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16);
-            panel.style.setProperty('--tools-accent-text', luminance > 150 ? '#1a1408' : '#ffffff');
-        }
     }
 
     const icon = document.getElementById('tools-crop-icon');
@@ -42,7 +36,7 @@ function renderToolsCrops(crops) {
     list.innerHTML = (crops || []).map(function (crop) {
         const active = crop.key === toolsCrop ? ' active' : '';
 
-        return `<button class="ddev-btn ddev-btn--sm tools-chip${active}" data-crop="${crop.key}">${crop.label}</button>`;
+        return `<button class="btn btn--sm tools-chip${active}" data-crop="${crop.key}">${crop.label}</button>`;
     }).join('');
 }
 

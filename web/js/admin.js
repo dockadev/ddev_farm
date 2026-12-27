@@ -275,16 +275,16 @@ function renderSetup() {
         `<div class="admin-node-hint">${s.nodeHint || ''}</div>` +
         '<div id="admin-node-stats" class="admin-node-stats"></div>' +
         '<div class="admin-link-row">' +
-        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="applyNodes">${s.manageApply || ''}</button>` +
-        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="nodeStats">${s.manageRefresh || ''}</button>` +
-        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="clearNodes">${s.manageClear || ''}</button>` +
+        `<button class="btn btn--muted btn--sm admin-tool" data-action="applyNodes">${s.manageApply || ''}</button>` +
+        `<button class="btn btn--muted btn--sm admin-tool" data-action="nodeStats">${s.manageRefresh || ''}</button>` +
+        `<button class="btn btn--muted btn--sm admin-tool" data-action="clearNodes">${s.manageClear || ''}</button>` +
         '</div>' +
         '</div>' +
         '<div class="admin-block">' +
         `<div class="admin-section">${s.toolsTitle || ''}</div>` +
         `<div class="admin-setup-text">${s.toolsBody || ''}</div>` +
         '<div class="admin-link-row">' +
-        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="openTools">${s.toolsButton || ''}</button>` +
+        `<button class="btn btn--muted btn--sm admin-tool" data-action="openTools">${s.toolsButton || ''}</button>` +
         '</div>' +
         '</div>' +
         '<div class="admin-block">' +
@@ -332,7 +332,7 @@ function renderNodeStats() {
             `<span class="admin-node-name">${row.label || crop}</span>` +
             `<span class="admin-node-num">${row.saved || 0}</span>` +
             `<span class="admin-node-num dim">${row.active || 0}</span>` +
-            `<button class="ddev-btn ddev-btn--danger ddev-btn--sm admin-node-clear" data-crop="${crop}" data-label="${setupText.manageRowClear || 'Clear'}">${setupText.manageRowClear || 'Clear'}</button>` +
+            `<button class="btn btn--danger btn--sm admin-node-clear" data-crop="${crop}" data-label="${setupText.manageRowClear || 'Clear'}">${setupText.manageRowClear || 'Clear'}</button>` +
             '</div>';
         }).join('');
 }
@@ -395,10 +395,10 @@ function requestNodeStats(force) {
 function renderRow(def) {
     const raw = currentValue(def);
     const dirty = Object.prototype.hasOwnProperty.call(adminDirty, def.key) ? ' dirty' : '';
-    const badge = def.restart ? `<span class="ddev-badge ddev-badge--sunset admin-badge">${text().restart}</span>` : '';
-    const caution = def.caution ? `<span class="ddev-badge ddev-badge--danger admin-caution">${text().caution}</span>` : '';
+    const badge = def.restart ? `<span class="badge badge--accent admin-badge">${text().restart}</span>` : '';
+    const caution = def.caution ? `<span class="badge badge--danger admin-caution">${text().caution}</span>` : '';
     const globalBadge = def.global
-        ? `<span class="ddev-badge ddev-badge--danger admin-caution admin-global">${text().globalBadge || 'ALL PLAYERS'}</span>`
+        ? `<span class="badge badge--danger admin-caution admin-global">${text().globalBadge || 'ALL PLAYERS'}</span>`
         : '';
 
     const defaultRaw = def.default !== undefined ? def.default : def.value;
@@ -426,7 +426,7 @@ function renderRow(def) {
         control = renderDropdown(def.key, options, String(raw));
     } else {
         control =
-            `<input class="ddev-input admin-input" type="number" data-key="${def.key}" ` +
+            `<input class="input admin-input" type="number" data-key="${def.key}" ` +
             `value="${fmtNumber(toDisplay(def, raw))}" ` +
             `min="${fmtNumber(toDisplay(def, def.min))}" ` +
             `max="${fmtNumber(toDisplay(def, def.max))}" ` +
@@ -441,7 +441,7 @@ function renderRow(def) {
     return (
         `<div class="admin-row${dirty}" data-key="${def.key}">` +
         '<div class="admin-row-info">' +
-        `<span class="admin-row-label">${settingLabel(def)}${badge}${caution}${globalBadge}${infoBtn}</span>` +
+        `<span class="admin-row-label"><span class="admin-row-label-text">${settingLabel(def)}</span>${badge}${caution}${globalBadge}${infoBtn}</span>` +
         `<span class="admin-row-key">${meta}</span>` +
         tipLine +
         '</div>' +
@@ -560,35 +560,35 @@ function renderTools() {
         '<div class="admin-block">' +
         `<div class="admin-section">${text().tabs.tools}</div>` +
         '<div class="admin-link-row">' +
-        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="resetPrices">${t.resetPrices}</button>` +
-        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="tickNow">${t.tickNow}</button>` +
-        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="readyAll">${t.readyAll}</button>` +
-        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="resync">${t.resync}</button>` +
-        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="status">${t.status}</button>` +
+        `<button class="btn btn--muted btn--sm admin-tool" data-action="resetPrices">${t.resetPrices}</button>` +
+        `<button class="btn btn--muted btn--sm admin-tool" data-action="tickNow">${t.tickNow}</button>` +
+        `<button class="btn btn--muted btn--sm admin-tool" data-action="readyAll">${t.readyAll}</button>` +
+        `<button class="btn btn--muted btn--sm admin-tool" data-action="resync">${t.resync}</button>` +
+        `<button class="btn btn--muted btn--sm admin-tool" data-action="status">${t.status}</button>` +
         '</div>' +
         '</div>' +
         '<div class="admin-block">' +
         `<div class="admin-section">${t.pruneLabel}</div>` +
         '<div class="admin-form-row">' +
-        '<input id="admin-prune-days" class="ddev-input admin-input" type="number" value="30" min="1" step="1">' +
+        '<input id="admin-prune-days" class="input admin-input" type="number" value="30" min="1" step="1">' +
         `<span class="admin-unit">${t.days}</span>` +
-        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="pruneLog">${t.prune}</button>` +
+        `<button class="btn btn--muted btn--sm admin-tool" data-action="pruneLog">${t.prune}</button>` +
         '</div>' +
         '</div>' +
         '<div class="admin-block">' +
         `<div class="admin-section">${t.giveLabel}</div>` +
         '<div class="admin-form-grid">' +
         `<label class="admin-field"><span class="admin-field-label">${t.playerId}</span>` +
-        '<input id="admin-give-target" class="ddev-input admin-input" type="number" min="1"></label>' +
+        '<input id="admin-give-target" class="input admin-input" type="number" min="1"></label>' +
         `<label class="admin-field"><span class="admin-field-label">${t.giveLabel}</span>` +
         `${renderDropdown('giveCrop', cropOptions, 'apple')}</label>` +
         '<label class="admin-field"><span class="admin-field-label">#</span>' +
-        '<input id="admin-give-count" class="ddev-input admin-input" type="number" value="1" min="1"></label>' +
+        '<input id="admin-give-count" class="input admin-input" type="number" value="1" min="1"></label>' +
         `<label class="admin-field"><span class="admin-field-label">${qualities[1] || ''}</span>` +
         `${renderDropdown('giveQuality', qualityOptions, '1')}</label>` +
         '</div>' +
         '<div class="admin-link-row">' +
-        `<button class="ddev-btn ddev-btn--glass ddev-btn--sm admin-tool" data-action="giveItem">${t.give}</button>` +
+        `<button class="btn btn--muted btn--sm admin-tool" data-action="giveItem">${t.give}</button>` +
         '</div>' +
         '</div>' +
         '<div class="admin-block">' +

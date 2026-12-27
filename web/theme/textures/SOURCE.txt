@@ -1,0 +1,13 @@
+Asset A — CC0 seamless crumpled paper texture (dev comparison, not a shipped guarantee)
+
+Source URL (actual used): https://cdn.meshy.ai/landing-assets/textures/paper/crumpled-white-paper/crumpled-white-paper-2k.jpg
+Downloaded temp file bytes: 330320 (2048x2048 JPEG)
+License: CC0 (ambientCG CC0 via Meshy, per brief; public domain dedication, no attribution required)
+Fallbacks considered (not used): https://assets.allsvgicons.com/tex/crumpled.jpg , https://assets.allsvgicons.com/tex/crumpled.webp
+
+Processing (System.Drawing, PowerShell):
+- Center-crop to square (source already 2048x2048, crop side 2048 at 0,0).
+- Resize to 512x512 with HighQualityBicubic interpolation.
+- Saved as JPEG quality 82 to web/theme/textures/crumple-a.jpg (19858 bytes, 512x512 verified).
+
+Note: This file is a dev-note for texture provenance and is intentionally not listed in fxmanifest.lua files{}.

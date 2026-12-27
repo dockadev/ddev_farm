@@ -1,0 +1,521 @@
+﻿/* DDEV Paper â€” ddev_farm theme: cream crumpled paper + ink, underline-only controls. Shared tokens + components. */
+
+@font-face {
+    font-family: 'Chakra Petch';
+    src: url('./fonts/ChakraPetch-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Chakra Petch';
+    src: url('./fonts/ChakraPetch-SemiBold.ttf') format('truetype');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Chakra Petch';
+    src: url('./fonts/ChakraPetch-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    --dp-ink: #1c1814;
+    --dp-ink-strong: #14110d;
+    --dp-ink-soft: #2e2822;
+    --dp-ink-faint: #484134;
+    --dp-cream: #f1e8d6;
+    --dp-cream-hi: #fbf6ea;
+    --dp-cream-deep: #d8cab0;
+    --dp-cream-deep-2: #c4b393;
+    --dp-white: #fffdf7;
+    --dp-brand-orange: #e8832a;
+    --dp-oxblood: #7a2e22;
+    --dp-oxblood-deep: #5a2118;
+    --dp-accent: #35563d;
+    --dp-accent-deep: #243b29;
+    --dp-olive: #4e5a34;
+    --dp-crop-apple: #8a3527;
+    --dp-crop-tomato: #b4542f;
+    --dp-crop-corn: #9a7b2c;
+    --dp-crop-orange: #b27d24;
+    --dp-rule: rgba(31,27,22,0.28);
+    --dp-rule-strong: rgba(31,27,22,0.55);
+    --dp-rule-faint: rgba(31,27,22,0.14);
+    --dp-perf: repeating-linear-gradient(90deg, var(--dp-rule-strong) 0 4px, transparent 4px 9px);
+    --dp-ink-wash: rgba(31,27,22,0.07);
+    --dp-ink-wash-strong: rgba(31,27,22,0.12);
+    --dp-paper: rgba(241,233,217,0.95);
+    --dp-paper-soft: rgba(243,235,220,0.92);
+    --dp-paper-strong: rgba(246,240,229,0.97);
+    --dp-sheet: rgba(255,253,247,0.45);
+    --dp-sheen: rgba(255,253,247,0.06);
+    --dp-shade: rgba(31,27,22,0.12);
+    --dp-oxblood-wash: rgba(122,46,34,0.6);
+    --dp-oxblood-rule: rgba(122,46,34,0.65);
+    --dp-accent-wash: rgba(53,86,61,0.6);
+    --dp-accent-rule: rgba(53,86,61,0.65);
+    --dp-olive-rule: rgba(78,90,52,0.65);
+    --dp-shadow: 0 14px 34px rgba(10,8,6,0.38), 6px 6px 0 rgba(31,27,22,0.18);
+    --dp-shadow-soft: 0 8px 18px rgba(10,8,6,0.28), 3px 3px 0 rgba(31,27,22,0.14);
+    --dp-font: 'Chakra Petch', 'Segoe UI', sans-serif;
+    --dp-fs-2xs: 10px;
+    --dp-fs-xs: 11px;
+    --dp-fs-sm: 12px;
+    --dp-fs-md: 13px;
+    --dp-fs-lg: 15px;
+    --dp-fs-xl: 19px;
+    --dp-fs-2xl: 26px;
+    --dp-fs-3xl: 34px;
+    --dp-ls: 0.02em;
+    --dp-ls-caps: 0.08em;
+    --dp-ls-wide: 0.14em;
+    --dp-sp-1: 4px;
+    --dp-sp-2: 6px;
+    --dp-sp-3: 8px;
+    --dp-sp-4: 12px;
+    --dp-sp-5: 16px;
+    --dp-sp-6: 22px;
+    --dp-sp-7: 30px;
+    --dp-radius: 0px;
+    /* Pill switches are the only rounded controls; everything else stays square paper. */
+    --dp-radius-pill: 999px;
+    --dp-radius-round: 50%;
+    --dp-dur: 0.16s;
+    --dp-dur-slow: 0.28s;
+    --dp-ease: cubic-bezier(0.2,0.7,0.2,1);
+    --dp-btn-h: 36px;
+    --dp-btn-h-sm: 30px;
+    --dp-btn-h-lg: 40px;
+    --dp-ctl-h: 34px;
+    --dp-focus: 2px solid var(--dp-ink);
+    --dp-tex-texture-a: url("./textures/crumple-a.jpg");
+    /* Veil that re-creates the old texture-opacity effect inside the single
+       filtered sheet layer: paper-strong at alpha 1 - 0.36 (the old texture
+       opacity token was 0.36). */
+    --dp-paper-veil: rgba(246,240,229,0.64);
+    --dp-tex-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='0.22'/%3E%3C/svg%3E");
+    /* Torn edges now come from the #dp-torn-paper SVG filter in
+       index.html (see .paper below) — the old bezier --dp-tear-mask and
+       corner-art tokens were removed with it. */
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: var(--dp-font);
+    font-size: var(--dp-fs-md);
+    line-height: 1.35;
+    letter-spacing: var(--dp-ls);
+    color: var(--dp-ink);
+    background: transparent;
+    overflow: hidden;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+}
+
+img {
+    display: block;
+}
+
+::selection {
+    background: var(--dp-ink);
+    color: var(--dp-cream-hi);
+}
+
+.hidden {
+    display: none !important;
+}
+
+:focus-visible {
+    outline: var(--dp-focus);
+    outline-offset: 2px;
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--dp-rule-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: var(--dp-rule-strong);
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+kbd {
+    display: inline-flex;
+    min-width: 20px;
+    justify-content: center;
+    padding: 0 4px 2px;
+    border-bottom: 2px solid var(--dp-ink);
+    font-weight: 700;
+    font-size: var(--dp-fs-xs);
+    color: var(--dp-ink-strong);
+    background: transparent;
+}
+
+/* Hidden SVG filter defs holder (the #dp-torn-paper, #dp-torn-page and
+   #dp-torn-mini filters themselves live in index.html, right after
+   <body>). */
+.dp-svg-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+}
+
+/* Torn edges: ONE filtered layer per paper surface — the sheet
+   (::before, z-index:-2) carries the #dp-torn-paper filter (edge-only
+   TornPaper-style chain: feTurbulence + erode/offset/displacement fibrous
+   edge, adapted from happy358/TornPaper, MIT v0.0.3; attribution in
+   web/vendor/TornPaper-NOTE.txt — no upstream JS is loaded). The old
+   crumple texture overlay is folded into this single background stack
+   (veil + texture + grain + radial), so the filter rasterises once per
+   surface instead of twice; panel content above paints unfiltered, and
+   `will-change: transform` promotes the filtered sheet to its own
+   composited layer so scrolling/animating content above it does not
+   re-run the filter every frame. --dp-paper-fill set by screen CSS on
+   the .paper element inherits into ::before as before. */
+.paper {
+    position: relative;
+    isolation: isolate;
+    border: 0;
+}
+
+.paper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background-color: var(--dp-paper-fill, var(--dp-paper));
+    background-image: linear-gradient(var(--dp-paper-veil), var(--dp-paper-veil)), var(--dp-tex-texture-a), var(--dp-tex-grain), radial-gradient(120% 105% at 50% 42%, var(--dp-sheen) 0%, transparent 55%, var(--dp-shade) 100%);
+    background-size: 100% 100%, 420px 420px, 180px 180px, 100% 100%;
+    background-repeat: no-repeat, repeat, repeat, no-repeat;
+    background-blend-mode: normal, multiply, multiply, normal;
+    filter: url(#dp-torn-paper);
+    will-change: transform;
+}
+
+/* Booklet pages (.book-page in css/style.css; StPageFlip owns their inline
+   position/transform/clip-path while flipping) get the same torn sheet as
+   .paper, via its own ::before — never the `paper` class on the page
+   itself. ONE filtered layer per page: the sheet (::before) carries the
+   lighter TornPaper-style page filter (5 octaves, erode 4, displacement 9,
+   enlarged filter region, trailing drop shadow) and the old crumple
+   texture is folded into its background stack (radial, crop stripe, veil,
+   texture, grain — stripe above the veil/texture so it is not washed out),
+   so the filter rasterises once per page and the shadow separates the
+   sheet from the cream panel behind it; StPageFlip's per-frame clip-path
+   polygon on the page keeps those torn edges inside the flip clip.
+   `will-change: transform` promotes the filtered sheet to its own
+   composited layer so a flip transform reuses the cached raster instead
+   of re-running the filter every frame. These rules live here, not in
+   style.css: the relative url() in --dp-tex-texture-a resolves against the
+   stylesheet that uses the token, so using it from css/style.css would
+   request css/textures/crumple-a.jpg (404) instead of
+   theme/textures/crumple-a.jpg. .book-page is isolated (style.css) and its
+   own background/border/shadow are gone (transparent container), so
+   z-index:-2 paints the sheet below the page content, which stays
+   unfiltered and clickable above it. The per-crop cue lives INSIDE the
+   sheet as a torn-safe stripe layer: --crop-tone from .crop-<key>, falling
+   back to --dp-rule-strong on the crates page. */
+.book-page::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background-color: var(--dp-paper-strong);
+    background-image: radial-gradient(120% 105% at 50% 42%, var(--dp-sheen) 0%, transparent 55%, var(--dp-shade) 100%), linear-gradient(180deg, var(--crop-tone, var(--dp-rule-strong)) 0 100%), linear-gradient(var(--dp-paper-veil), var(--dp-paper-veil)), var(--dp-tex-texture-a), var(--dp-tex-grain);
+    background-position: 0 0, 8px 12px, 0 0, 0 0, 0 0;
+    background-size: 100% 100%, 3px calc(100% - 24px), 100% 100%, 420px 420px, 180px 180px;
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat;
+    background-blend-mode: normal, normal, normal, multiply, multiply;
+    filter: url(#dp-torn-page);
+    will-change: transform;
+}
+
+/* Mini torn-paper tag (e.g. the progress streak overlapping the panel
+   corner): the same single-sheet construction as .paper::before through
+   the lighter #dp-torn-mini filter (4 octaves, erode 2, displacement 5,
+   enlarged region, trailing drop shadow) — the small tag only needs the
+   torn sheet and its soft shadow, with no merged crumple texture. */
+.paper-mini {
+    position: relative;
+    isolation: isolate;
+}
+
+.paper-mini::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background-color: var(--dp-paper-strong);
+    background-image: var(--dp-tex-grain), radial-gradient(120% 105% at 50% 42%, var(--dp-sheen) 0%, transparent 55%, var(--dp-shade) 100%);
+    background-size: 180px 180px, 100% 100%;
+    background-blend-mode: multiply, normal;
+    filter: url(#dp-torn-mini);
+    will-change: transform;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: var(--dp-btn-h);
+    padding: 0 2px;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1.5px solid var(--dp-rule-strong);
+    border-radius: 0;
+    color: var(--dp-ink);
+    font-weight: 700;
+    font-size: var(--dp-fs-xs);
+    letter-spacing: var(--dp-ls-caps);
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--dp-dur) var(--dp-ease), border-color var(--dp-dur) var(--dp-ease), opacity var(--dp-dur) var(--dp-ease);
+}
+
+.btn:hover:not(:disabled) {
+    color: var(--dp-accent);
+    border-bottom-color: var(--dp-accent);
+}
+
+.btn:active:not(:disabled) {
+    color: var(--dp-ink-strong);
+    border-bottom-color: var(--dp-ink-strong);
+}
+
+.btn:disabled {
+    color: var(--dp-ink-faint);
+    border-bottom-color: var(--dp-rule-faint);
+    cursor: not-allowed;
+}
+
+.btn--primary {
+    color: var(--dp-ink-strong);
+    font-weight: 700;
+    border-bottom: 2px solid var(--dp-ink);
+}
+
+.btn--primary:hover:not(:disabled) {
+    color: var(--dp-accent);
+    border-bottom-color: var(--dp-accent);
+}
+
+.btn--muted {
+    color: var(--dp-ink-soft);
+    font-weight: 700;
+    border-bottom: 1.5px solid var(--dp-rule);
+}
+
+.btn--muted:hover:not(:disabled) {
+    color: var(--dp-accent);
+    border-bottom-color: var(--dp-accent);
+}
+
+.btn--ghost {
+    color: var(--dp-ink-soft);
+    font-weight: 600;
+    border-bottom: 1px solid var(--dp-rule);
+    text-transform: none;
+    letter-spacing: var(--dp-ls);
+}
+
+.btn--ghost:hover:not(:disabled) {
+    color: var(--dp-accent);
+    border-bottom-color: var(--dp-rule-strong);
+}
+
+.btn--danger {
+    color: var(--dp-oxblood);
+    font-weight: 700;
+    border-bottom: 2px solid var(--dp-oxblood-wash);
+}
+
+.btn--danger:hover:not(:disabled) {
+    color: var(--dp-oxblood-deep);
+    border-bottom-color: var(--dp-oxblood-deep);
+}
+
+.btn--accent {
+    color: var(--dp-accent);
+    font-weight: 700;
+    border-bottom: 2px solid var(--dp-accent);
+}
+
+.btn--accent:hover:not(:disabled) {
+    color: var(--dp-accent-deep);
+    border-bottom-color: var(--dp-accent-deep);
+}
+
+.btn--sm {
+    height: var(--dp-btn-h-sm);
+    font-size: var(--dp-fs-2xs);
+    font-weight: 700;
+}
+
+.btn--lg {
+    height: var(--dp-btn-h-lg);
+    font-size: var(--dp-fs-md);
+}
+
+.btn--icon {
+    width: var(--dp-btn-h);
+    height: var(--dp-btn-h);
+    padding: 0;
+    font-weight: 700;
+    font-size: 18px;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 6px;
+    border: 1px solid var(--dp-rule-strong);
+    border-radius: 0;
+    background: transparent;
+    color: var(--dp-ink-soft);
+    font-size: var(--dp-fs-2xs);
+    font-weight: 600;
+    letter-spacing: var(--dp-ls-caps);
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.badge--accent {
+    color: var(--dp-ink-strong);
+    border-color: var(--dp-ink);
+    background: var(--dp-ink-wash);
+}
+
+.badge--good {
+    color: var(--dp-olive);
+    border-color: var(--dp-olive-rule);
+}
+
+.badge--danger {
+    color: var(--dp-oxblood);
+    border-color: var(--dp-oxblood-rule);
+}
+
+.card {
+    background: var(--dp-sheet);
+    border: 1px solid var(--dp-rule);
+    box-shadow: var(--dp-shadow-soft);
+    border-radius: 0;
+}
+
+.perf {
+    display: block;
+    height: 1px;
+    width: 100%;
+    border: 0;
+    background: var(--dp-perf);
+}
+
+.input,
+.select {
+    height: var(--dp-ctl-h);
+    padding: 0 2px;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--dp-rule-strong);
+    border-radius: 0;
+    color: var(--dp-ink);
+    font-weight: 500;
+    font-size: var(--dp-fs-md);
+    transition: border-color var(--dp-dur) var(--dp-ease), background-color var(--dp-dur) var(--dp-ease);
+}
+
+.input:hover,
+.select:hover {
+    border-bottom-color: var(--dp-ink);
+}
+
+.input:focus-visible,
+.select:focus-visible {
+    outline: none;
+    border-bottom: 2px solid var(--dp-ink);
+    background: var(--dp-sheet);
+}
+
+.input:disabled,
+.select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.input::placeholder,
+.select::placeholder {
+    color: var(--dp-ink-faint);
+}
+
+.select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 20px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231f1b16' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 4px center;
+    background-size: 10px 6px;
+}
+
+@keyframes dp-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes dp-rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
+}

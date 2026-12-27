@@ -1,9 +1,11 @@
+/* DDEV Paper — world markers + marker menu */
+
 #marker-layer {
     position: fixed;
     inset: 0;
-    pointer-events: none;
     z-index: 40;
     overflow: hidden;
+    pointer-events: none;
 }
 
 .marker {
@@ -16,57 +18,79 @@
 }
 
 .marker-card {
+    --dp-paper-fill: var(--dp-paper-strong);
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 3px 10px 3px 3px;
-    border: 1px solid transparent;
-    border-radius: var(--ddev-radius-xs);
-    background: transparent;
-    transition: background 160ms ease, border-color 160ms ease;
+    gap: var(--dp-sp-3);
+    padding: var(--dp-sp-1);
+    border-radius: var(--dp-radius);
+    transition: opacity var(--dp-dur) var(--dp-ease), transform var(--dp-dur) var(--dp-ease), padding var(--dp-dur) var(--dp-ease), border-color var(--dp-dur) var(--dp-ease);
+}
+
+.marker-diamond {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--dp-sp-4);
+    height: var(--dp-sp-4);
+    aspect-ratio: 1 / 1;
+    padding: 0;
+    border: 2px solid var(--dp-cream-hi);
+    border-radius: var(--dp-radius);
+    background: var(--marker-accent, var(--dp-crop-apple));
+    transform: rotate(45deg);
+    transition: transform var(--dp-dur) var(--dp-ease), width var(--dp-dur) var(--dp-ease), height var(--dp-dur) var(--dp-ease), border-color var(--dp-dur) var(--dp-ease);
 }
 
 .marker-key {
-    font-family: var(--ddev-font-body);
-    font-size: 9px;
+    flex: none;
+    font-size: var(--dp-fs-2xs);
     font-weight: 700;
-    color: var(--ddev-midnight);
+    line-height: 1;
+    color: var(--dp-cream-hi);
     opacity: 0;
     transform: rotate(-45deg);
-    transition: transform 160ms ease, opacity 100ms ease;
+    transition: transform var(--dp-dur) var(--dp-ease), opacity var(--dp-dur) var(--dp-ease);
 }
 
 .marker-label {
     display: none;
-    font-family: var(--ddev-font-body);
-    font-size: 12px;
+    font-size: var(--dp-fs-sm);
     font-weight: 600;
-    letter-spacing: 0.3px;
-    color: var(--ddev-cream);
+    letter-spacing: var(--dp-ls);
+    line-height: 1.25;
+    color: var(--dp-ink);
     white-space: nowrap;
 }
 
+.marker.near .marker-card {
+    padding-right: var(--dp-sp-4);
+    border-color: var(--marker-accent, var(--dp-ink));
+}
+
+.marker.near .marker-diamond {
+    width: var(--dp-sp-6);
+    height: var(--dp-sp-6);
+    border-color: var(--dp-ink);
+    transform: rotate(0deg);
+}
+
 .marker.near .marker-key {
-    font-size: 12px;
+    font-size: var(--dp-fs-xs);
     opacity: 1;
     transform: rotate(0deg);
 }
 
 .marker.near .marker-label {
     display: inline-block;
-    animation: marker-label-in 140ms ease-out;
-}
-
-.marker.activating .marker-card {
-    transform: scale(1.18);
-    opacity: 0;
-    transition: transform 180ms ease, opacity 180ms ease;
+    animation: marker-label-in var(--dp-dur) var(--dp-ease);
 }
 
 @keyframes marker-label-in {
     from {
         opacity: 0;
-        transform: translateX(-4px);
+        transform: translateX(calc(var(--dp-sp-1) * -1));
     }
 
     to {
@@ -75,40 +99,35 @@
     }
 }
 
+.marker.activating .marker-card {
+    opacity: 0;
+    transform: scale(1.12);
+}
+
 .marker.menu-active {
     display: none;
 }
 
 .marker-menu {
+    --dp-paper-fill: var(--dp-paper-strong);
     position: absolute;
-    transform: none;
     width: 288px;
-    min-width: 288px;
-    padding: 6px;
-    border: 1px solid transparent;
-    border-radius: var(--ddev-radius-xs);
-    background: var(--ddev-surface-solid);
-    box-shadow: 0 14px 34px var(--ddev-midnight);
+    padding: var(--dp-sp-2);
+    border-radius: var(--dp-radius);
     pointer-events: auto;
-    font-family: var(--ddev-font-body);
-    animation: marker-menu-in 140ms ease-out;
+    animation: marker-menu-in var(--dp-dur) var(--dp-ease);
     contain: layout style paint;
-    transition: border-color 180ms ease, background-color 180ms ease;
 }
 
-.marker-menu::before {
-    display: none;
-}
-
-.marker-menu > * {
-    position: relative;
-    z-index: 1;
+.marker-menu.loading {
+    opacity: 0.6;
+    pointer-events: none;
 }
 
 @keyframes marker-menu-in {
     from {
         opacity: 0;
-        transform: translateY(6px) scale(0.97);
+        transform: translateY(var(--dp-sp-2));
     }
 
     to {
@@ -118,36 +137,50 @@
 }
 
 .marker-menu-title {
-    padding: 6px 10px 4px;
-    font-size: 10.5px;
+    position: relative;
+    padding: var(--dp-sp-2) var(--dp-sp-3) var(--dp-sp-1);
+    margin-bottom: var(--dp-sp-1);
+    border-bottom: 0;
+    font-size: var(--dp-fs-2xs);
     font-weight: 600;
-    letter-spacing: 0.3px;
+    letter-spacing: var(--dp-ls-caps);
     text-transform: uppercase;
-    color: var(--ddev-muted);
+    color: var(--dp-ink-faint);
+}
+
+.marker-menu-title::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--dp-perf);
+    pointer-events: none;
 }
 
 .marker-option {
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: flex-start;
+    gap: var(--dp-sp-3);
     width: 100%;
-    padding: 8px 10px;
-    border: 0;
-    border-left: 2px solid var(--opt-accent, transparent);
-    border-radius: var(--ddev-radius-xs);
-    background: transparent;
-    color: var(--ddev-cream);
-    font-family: var(--ddev-font-body);
-    font-size: 13px;
+    height: auto;
+    min-height: var(--dp-btn-h);
+    padding: var(--dp-sp-3) var(--dp-sp-4);
+    border-radius: var(--dp-radius);
+    border-left: 2px solid var(--opt-accent, var(--dp-rule-faint));
+    color: var(--dp-ink-soft);
+    font-size: var(--dp-fs-md);
     font-weight: 600;
     text-align: left;
-    cursor: pointer;
-    transition: background 120ms ease, color 120ms ease, border-color 160ms ease;
+    transition: color var(--dp-dur) var(--dp-ease), border-color var(--dp-dur) var(--dp-ease);
 }
 
 .marker-option img {
-    width: 20px;
-    height: 20px;
+    width: var(--dp-sp-6);
+    height: var(--dp-sp-6);
+    flex: none;
     object-fit: contain;
 }
 
@@ -156,439 +189,12 @@
     text-align: left;
 }
 
-.marker-option:hover {
-    background: var(--opt-soft, var(--ddev-sunset-soft));
-    color: var(--ddev-cream);
+.marker-option:hover:not(:disabled) {
+    color: var(--opt-accent, var(--dp-accent));
+    border-bottom-color: var(--opt-accent, var(--dp-accent));
 }
 
-/* Sell card inside the marker menu */
-.marker-menu.loading {
-    opacity: 0.6;
-    pointer-events: none;
+.marker-option:active:not(:disabled) {
+    color: var(--dp-ink-strong);
+    border-bottom-color: var(--dp-ink-strong);
 }
-
-.marker-menu.sell {
-    border-color: var(--menu-accent, var(--ddev-sun));
-    background: var(--ddev-surface-solid);
-    animation: sell-card-in 180ms ease-out;
-}
-
-.marker-menu.sell::before {
-    display: none;
-}
-
-.marker-side {
-    animation: sell-card-in 160ms ease-out;
-}
-
-.marker-side.closing {
-    animation: sell-card-out 150ms ease-in forwards;
-}
-
-@keyframes sell-card-out {
-    to {
-        opacity: 0;
-        transform: translateY(4px) scale(0.97);
-    }
-}
-
-.marker-menu-level {
-    padding: 4px 10px 8px;
-}
-
-.mml-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.mml-level {
-    font-family: var(--ddev-font-body);
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--ddev-cream);
-}
-
-.mml-bonus {
-    font-size: 10px;
-    color: var(--ddev-mist);
-}
-
-.mml-bar {
-    height: 4px;
-    margin-top: 6px;
-    border-radius: var(--ddev-radius-xs);
-    background: var(--ddev-surface-inset);
-    overflow: hidden;
-}
-
-.mml-bar i {
-    display: block;
-    height: 100%;
-    background: var(--ddev-sunset-orange);
-}
-
-.mml-next {
-    margin-top: 4px;
-    font-size: 9.5px;
-    color: var(--ddev-muted);
-    text-align: right;
-}
-
-.marker-menu-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 2px 4px 6px;
-    margin-bottom: 4px;
-    border-bottom: 1px solid var(--ddev-border);
-}
-
-.marker-menu-head .marker-menu-title {
-    padding: 0;
-    margin: 0;
-    border: 0;
-}
-
-@keyframes sell-card-in {
-    from {
-        opacity: 0.4;
-        transform: translateY(6px) scale(0.98);
-    }
-
-    to {
-        opacity: 1;
-        transform: none;
-    }
-}
-
-.marker-menu.sell .marker-menu-title {
-    padding-bottom: 0;
-    margin-bottom: 0;
-    border: 0;
-    color: var(--ddev-cream);
-    text-transform: none;
-    letter-spacing: 0;
-    font-size: 13px;
-}
-
-.sell-head {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    padding: 2px 4px 6px;
-}
-
-.sell-price {
-    font-family: var(--ddev-font-body);
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--menu-accent, var(--ddev-cream));
-}
-
-.sell-price.up {
-    color: var(--ddev-aqua);
-}
-
-.sell-price.down {
-    color: var(--ddev-sun);
-}
-
-.sell-prev {
-    font-size: 10.5px;
-    color: var(--ddev-mist);
-}
-
-.sell-delta {
-    font-size: 11px;
-    font-weight: 600;
-}
-
-.sell-delta.up {
-    color: var(--ddev-aqua);
-}
-
-.sell-delta.down {
-    color: var(--ddev-sun);
-}
-
-.sell-delta.flat {
-    color: var(--ddev-muted);
-}
-
-.sell-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-}
-
-.sell-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 6px;
-    border: 0;
-    border-bottom: 1px solid var(--sep-color, var(--ddev-border));
-    border-radius: var(--ddev-radius-xs);
-    background: var(--ddev-surface-inset);
-}
-
-.sell-row:last-child {
-    border-bottom: 0;
-}
-
-.sell-row img {
-    width: 16px;
-    height: 16px;
-}
-
-.sell-qname {
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--ddev-cream);
-}
-
-.sell-qname.q0 { color: var(--ddev-muted); }
-.sell-qname.q1 { color: var(--ddev-cream); }
-.sell-qname.q2 { color: var(--ddev-aqua); }
-
-.sell-have {
-    font-size: 10px;
-    color: var(--ddev-mist);
-}
-
-.sell-unit {
-    margin-left: auto;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--ddev-cream);
-}
-
-.sell-picked {
-    min-width: 20px;
-    text-align: right;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--ddev-cream);
-}
-
-.sell-foot {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-top: 6px;
-}
-
-.sell-total {
-    font-size: 11px;
-    color: var(--ddev-muted);
-}
-
-.sell-total b {
-    margin-left: 4px;
-    font-size: 16px;
-    color: var(--menu-accent, var(--ddev-cream));
-}
-
-.sell-actions {
-    display: flex;
-    gap: 6px;
-}
-
-.sell-actions .sell-btn {
-    flex: 1 1 0;
-    min-height: 30px;
-    height: auto;
-    padding: 0 12px;
-    font-size: 11px;
-}
-
-/* UI revision pass: shared radius/shadow language. No backdrop blur here;
-   the menu is world-anchored and moves with the camera. */
-.marker-menu {
-    border-radius: var(--ddev-radius-xs);
-    background: linear-gradient(160deg, var(--ddev-surface-solid), var(--ddev-surface-solid));
-    box-shadow: var(--shadow-panel, 0 18px 48px var(--ddev-midnight));
-}
-
-.marker-option {
-    border-radius: var(--ddev-radius-xs);
-    transition: background 120ms ease, color 120ms ease, border-color 160ms ease, transform 80ms ease;
-}
-
-.marker-option:active {
-    transform: translateY(1px);
-}
-
-.sell-actions .sell-btn {
-    border-radius: var(--ddev-radius-xs);
-}
-
-/* Contrast pass: dim secondary text raised to readable levels. */
-.sell-total {
-    color: var(--ddev-mist);
-}
-
-.marker-menu-title {
-    color: var(--ddev-mist);
-}
-
-.mml-next,
-.sell-delta.flat {
-    color: var(--ddev-mist);
-}
-/* ===== DDEV Afterglow redesign pass 2: marker / sell card (blur-free) ===== */
-/* ---- Near-node marker: true circles, balanced pill card ---- */
-.marker-card {
-    gap: 8px;
-    padding: 4px 10px 4px 4px;
-    align-items: center;
-    border-radius: var(--ddev-radius-xs);
-    background: transparent;
-    border: 1px solid transparent;
-    transition: background-color var(--ddev-dur) var(--ddev-ease), border-color var(--ddev-dur) var(--ddev-ease), box-shadow var(--ddev-dur) var(--ddev-ease);
-}
-.marker-diamond {
-    width: 14px;
-    height: 14px;
-    aspect-ratio: 1 / 1;
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 2px solid var(--ddev-cream);
-    border-radius: var(--ddev-radius-xs);
-    background: var(--marker-accent, var(--ddev-sunset-orange));
-    box-shadow: inset 0 0 0 1px var(--ddev-cream), 0 0 6px var(--marker-accent, var(--ddev-sun));
-    transform: rotate(45deg);
-    transition: transform var(--ddev-dur) var(--ddev-ease), border-color var(--ddev-dur) var(--ddev-ease), background-color var(--ddev-dur) var(--ddev-ease);
-}
-.marker.near .marker-card {
-    background: var(--ddev-surface);
-    border-color: var(--marker-accent, var(--ddev-sun));
-    box-shadow: var(--ddev-shadow-md), var(--ddev-inset-highlight);
-}
-.marker.near .marker-diamond {
-    width: 22px;
-    height: 22px;
-    aspect-ratio: 1 / 1;
-    padding: 0;
-    border-radius: 50%;
-    border-color: var(--marker-accent, var(--ddev-sun));
-    transform: rotate(0deg);
-}
-.marker-key {
-    flex: none;
-    line-height: 1;
-    color: var(--ddev-midnight);
-}
-.marker.near .marker-key { font-size: 11px; color: var(--ddev-midnight); }
-.marker-label { line-height: 1.25; color: var(--ddev-cream); }
-.marker.activating .marker-card { transform: scale(1.12); }
-/* ---- Marker menu: translucent surface, NO backdrop blur (by design) ---- */
-.marker-menu {
-    background: var(--ddev-surface);
-    border: 1px solid var(--ddev-border-strong);
-    border-radius: var(--ddev-radius-xs);
-    box-shadow: var(--ddev-shadow-lg), var(--ddev-inset-highlight);
-}
-.marker-menu::before {
-    display: block;
-    content: "";
-    position: absolute;
-    top: 0; left: 12px; right: 12px;
-    height: 2px;
-    background: var(--ddev-sunset);
-    border-radius: 0 0 var(--ddev-radius-xs) var(--ddev-radius-xs);
-    box-shadow: var(--ddev-glow-pink);
-    pointer-events: none;
-}
-.marker-menu-title {
-    font-size: var(--ddev-text-xs);
-    font-weight: 800;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: var(--ddev-muted);
-}
-.marker-option {
-    min-height: 0;
-    justify-content: flex-start;
-    border-radius: var(--ddev-radius-xs);
-    border-left: 2px solid var(--opt-accent);
-    color: var(--ddev-mist);
-    transition: background-color var(--ddev-dur) var(--ddev-ease), color var(--ddev-dur) var(--ddev-ease), transform var(--ddev-dur-fast) var(--ddev-ease);
-}
-.marker-option:hover { background: var(--opt-soft); color: var(--ddev-cream); }
-.marker-option:active { transform: scale(0.985); }
-.marker-option:focus-visible { outline: none; box-shadow: var(--ddev-focus-ring); }
-.marker-menu.loading { opacity: 0.6; }
-/* ---- Sell card ---- */
-.marker-menu.sell {
-    background: var(--ddev-surface);
-    border-color: var(--menu-accent);
-}
-.marker-menu.sell::before { display: none; }
-.marker-menu.sell .marker-menu-title { color: var(--ddev-cream); }
-.sell-price {
-    font-family: var(--ddev-font-display);
-    font-size: 24px;
-    letter-spacing: 0.02em;
-    color: var(--menu-accent);
-}
-.sell-price.up, .sell-delta.up { color: var(--ddev-aqua); }
-.sell-price.down, .sell-delta.down { color: var(--ddev-danger); }
-.sell-delta.flat { color: var(--ddev-muted); }
-.sell-row { border-bottom: 1px solid var(--sep-color); }
-.sell-row:last-child { border-bottom: 0; }
-.sell-qname.q0 { color: var(--ddev-danger); }
-.sell-qname.q1 { color: var(--ddev-mist); }
-.sell-qname.q2 { color: var(--ddev-sun); }
-.sell-total { color: var(--ddev-mist); }
-.sell-total b {
-    font-family: var(--ddev-font-display);
-    letter-spacing: 0.02em;
-    color: var(--menu-accent);
-}
-.sell-actions .sell-btn { min-height: 30px; height: auto; padding: 0 12px; border-radius: var(--ddev-radius-xs); }
-.marker-menu-head { border-bottom-color: var(--ddev-border); }
-.sell-head { border-bottom-color: var(--ddev-border); }
-/* ---- Marker menu level block ---- */
-.mml-level {
-    font-family: var(--ddev-font-display);
-    letter-spacing: 0.02em;
-    color: var(--ddev-cream);
-}
-.mml-bonus { color: var(--ddev-sun); font-weight: 700; }
-.mml-bar {
-    background: var(--ddev-surface-inset);
-    border: 1px solid var(--ddev-border);
-    border-radius: var(--ddev-radius-xs);
-}
-.mml-bar i {
-    display: block;
-    height: 100%;
-    background: var(--ddev-sunset);
-    border-radius: var(--ddev-radius-xs);
-}
-.mml-next { color: var(--ddev-muted); }
-@media (prefers-reduced-motion: reduce) {
-    .marker.near .marker-label, .marker-menu, .marker-menu.sell,
-    .marker-side, .marker-side.closing, .marker-diamond, .marker-card, .marker-option { animation: none !important; transition: none !important; }
-}
-/* ===== Pass 3: sell-card metrics + readable numbers ===== */
-.marker-option { min-height: 36px; padding: 9px 10px; }
-.sell-actions { gap: 8px; }
-.sell-unit { font-family: var(--ddev-font-display); font-size: 14px; font-weight: 400; font-variant-numeric: tabular-nums; }
-.sell-have { font-family: var(--ddev-font-display); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
-.sell-picked { font-family: var(--ddev-font-display); font-size: 16px; font-weight: 400; font-variant-numeric: tabular-nums; }
-.sell-prev { font-family: var(--ddev-font-display); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
-.sell-delta { font-family: var(--ddev-font-display); font-size: 13.5px; font-weight: 400; font-variant-numeric: tabular-nums; }
-.sell-total { font-size: 13px; }
-.sell-total b { font-size: 20px; font-variant-numeric: tabular-nums; }
-.mml-level { font-size: 17px; }
-.mml-bonus { font-family: var(--ddev-font-display); font-size: 13px; font-weight: 400; }
-.mml-next { font-family: var(--ddev-font-display); font-size: 13px; font-weight: 400; }

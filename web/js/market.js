@@ -8,7 +8,63 @@ let currentCrates = null;
 
 let currentFocus = null;
 
-let detailTimer = null;
+// Booklet state: one page per crop (+ crates page when enabled). Page turns
+// are handled by the vendored StPageFlip engine (web/vendor/page-flip.browser.js,
+// UMD global `St`); this section builds the page elements, hands them to the
+// engine, and mirrors the engine's current page into the tabs/counter.
+let bookPageKey = null;
+
+let bookIndex = 0;
+
+let bookPageDefs = [];
+
+let bookFlip = null;
+
+let bookFallback = false;
+
+let bookPendingPages = null;
+
+// Real page elements handed to StPageFlip (loadFromHTML / updateFromHtml).
+// A forward flip's turning sheet is a cloneNode() of the current page (see
+// bookInstallBackObserver), never one of these; the WeakSet tells them apart
+// without keeping replaced pages alive.
+let bookRealPages = new WeakSet();
+
+let bookBackObserver = null;
+
+let bookBackObserverHost = null;
+
+// Chained page travel: bookGoTo may need several adjacent flips to reach a
+// tab several pages away (e.g. Apple -> Crates). bookTravelTarget holds the
+// final page index; each landed flip schedules the next adjacent flip until
+// it is reached (or travel is cancelled by a re-render / close / user fold).
+let bookTravelTarget = null;
+
+let bookTravelTimer = null;
+
+let bookTravelWatchdog = null;
+
+let bookTravelScheduled = false;
+
+let bookTravelAttempts = 0;
+
+let bookTravelWaitPolls = 0;
+
+const BOOK_TRAVEL_STEP_MS = 60;
+
+// StPageFlip's built-in corner grab zone is 1/5 of the page diagonal
+// (~101px on 426x272) and curled the sheet over the top-right
+// price/qty/PACK controls; we override the controller's corner test on
+// our instance with diagonal / this divisor (~56px -- roughly half the
+// grab width, same four-corner square shape). Single shared constant so
+// the backward-flip bypass below stays in sync.
+const BOOK_CORNER_DIVISOR = 9;
+
+const BOOK_TRAVEL_WATCHDOG_MS = 1500;
+
+function bookReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
 
 function qualityLabel(quality) {
     const key = ['qualitySpoiled', 'qualityNormal', 'qualityPrime'][quality];
@@ -94,14 +150,15 @@ function openMarket(prices, stock, progress, focus, crates) {
     currentPrices = prices || {};
     playerStock = stock || {};
     currentFocus = focus || null;
+    if (focus) bookPageKey = focus;
     if (crates) currentCrates = crates;
 
     if (progress) currentProgress = progress;
 
-    renderMarket();
-    renderProgress();
     document.getElementById('market-container').classList.remove('hidden');
     document.getElementById('market-container').setAttribute('aria-hidden', 'false');
+    renderMarket();
+    renderProgress();
 }
 
 function renderProgress() {
@@ -138,7 +195,7 @@ function renderProgress() {
 }
 
 function closeMarket() {
-    hideDetail();
+    bookCancelTravel();
     currentFocus = null;
     document.getElementById('market-container').classList.add('hidden');
     document.getElementById('market-container').setAttribute('aria-hidden', 'true');
@@ -146,6 +203,9 @@ function closeMarket() {
 }
 
 function updatePrices(prices, stock, progress, crates) {
+    // A price re-render cancels any chained travel: pages are rebuilt and
+    // bookPageKey preserves the page the user is on.
+    bookCancelTravel();
     currentPrices = prices || currentPrices;
     if (stock) playerStock = stock;
     if (progress) currentProgress = progress;
@@ -157,16 +217,631 @@ function updatePrices(prices, stock, progress, crates) {
     }
 }
 
+// Legacy hover detail card was removed by the booklet; kept as a safe no-op
+// for any older callers.
 function hideDetail() {
-    const detail = document.getElementById('market-detail');
+}
 
-    if (detail) {
-        detail.classList.remove('visible');
-        detail.innerHTML = '';
+function bookCurrentIndex() {
+    if (bookFlip && typeof bookFlip.getCurrentPageIndex === 'function') {
+        return bookFlip.getCurrentPageIndex();
     }
 
-    const panel = document.querySelector('.market-panel');
-    if (panel) panel.style.borderColor = '';
+    return bookIndex;
+}
+
+function bookFlipState() {
+    if (bookFlip && typeof bookFlip.getState === 'function') return bookFlip.getState();
+
+    return 'read';
+}
+
+// A corner-peek hover ('fold_corner') is not treated as animating: the
+// library finishes it on the next mouse move, while a real flip or a
+// user fold must not have its pages swapped underneath it.
+function bookIsAnimating() {
+    const state = bookFlipState();
+    return state === 'flipping' || state === 'user_fold';
+}
+
+function bookCancelTravel() {
+    bookTravelTarget = null;
+    bookTravelAttempts = 0;
+    bookTravelWaitPolls = 0;
+    bookTravelScheduled = false;
+
+    if (bookTravelTimer !== null) {
+        clearTimeout(bookTravelTimer);
+        bookTravelTimer = null;
+    }
+
+    if (bookTravelWatchdog !== null) {
+        clearTimeout(bookTravelWatchdog);
+        bookTravelWatchdog = null;
+    }
+}
+
+function bookTravelFallbackTo(target) {
+    const finalTarget = Math.max(0, Math.min(target, bookPageDefs.length - 1));
+
+    // Cancel first so the flip event fired by turnToPage cannot re-chain.
+    bookCancelTravel();
+
+    if (bookFlip) {
+        try {
+            bookFlip.turnToPage(finalTarget);
+        } catch (err) {
+        }
+    }
+
+    bookSyncUI(finalTarget);
+}
+
+// Animated one-page-back turn. flipPrev('bottom') cannot work in portrait:
+// the library builds its start point as a raw { x: 10, y: height - 2 }, and
+// Flip.flip vetoes it via isPointOnCorners once disableFlipByClick is on
+// (convertToBook subtracts rect.left, which is -pageWidth in portrait, so
+// bookPos.x lands at pageWidth + 10, outside every corner zone). Bypass by
+// calling the public flip controller directly with a book-space bottom-left
+// corner point: rect.left + inset converts back to a small bookPos.x, which
+// passes isPointOnCorners, picks BACK direction and the bottom corner, and
+// runs the same animated reverse flip as a bottom-left corner drag.
+function bookFlipPrevAnimated() {
+    if (!bookFlip) return false;
+
+    let portrait = false;
+
+    try {
+        portrait = !!(bookFlip.getOrientation && bookFlip.getOrientation() === 'portrait');
+    } catch (err) {
+        portrait = false;
+    }
+
+    if (!portrait) {
+        try {
+            if (typeof bookFlip.flipPrev === 'function') bookFlip.flipPrev('bottom');
+        } catch (err) {
+            return false;
+        }
+
+        return bookIsAnimating();
+    }
+
+    try {
+        if (typeof bookFlip.getFlipController !== 'function' || typeof bookFlip.getBoundsRect !== 'function') {
+            if (typeof bookFlip.flipPrev === 'function') bookFlip.flipPrev('bottom');
+            return bookIsAnimating();
+        }
+
+        const ctrl = bookFlip.getFlipController();
+        const rect = bookFlip.getBoundsRect();
+
+        if (!ctrl || typeof ctrl.flip !== 'function' || !rect) return false;
+
+        const pageWidth = typeof rect.pageWidth === 'number' ? rect.pageWidth : 0;
+        const height = typeof rect.height === 'number' ? rect.height : 0;
+        const cornerSize = Math.sqrt(pageWidth * pageWidth + height * height) / BOOK_CORNER_DIVISOR;
+        const inset = cornerSize > 4 ? Math.min(50, Math.max(1, cornerSize / 2)) : 1;
+
+        ctrl.flip({ x: rect.left + inset, y: rect.top + rect.height - 2 });
+    } catch (err) {
+        return false;
+    }
+
+    return bookIsAnimating();
+}
+
+function bookFlipNextAnimated() {
+    if (!bookFlip) return false;
+
+    try {
+        bookFlip.flipNext('bottom');
+    } catch (err) {
+        return false;
+    }
+
+    return bookIsAnimating();
+}
+
+function bookStartAdjacentFlip(dir) {
+    if (!bookFlip || bookIsAnimating()) return false;
+    return dir > 0 ? bookFlipNextAnimated() : bookFlipPrevAnimated();
+}
+
+function bookScheduleTravelStep() {
+    if (bookTravelTarget === null || bookTravelScheduled) return;
+
+    bookTravelScheduled = true;
+    bookTravelTimer = setTimeout(function () {
+        bookTravelTimer = null;
+        bookTravelScheduled = false;
+        bookContinueTravel();
+    }, BOOK_TRAVEL_STEP_MS);
+}
+
+function bookArmTravelWatchdog() {
+    if (bookTravelWatchdog !== null) clearTimeout(bookTravelWatchdog);
+
+    bookTravelWatchdog = setTimeout(function () {
+        bookTravelWatchdog = null;
+
+        if (bookTravelTarget === null) return;
+
+        if (bookIsAnimating()) {
+            bookArmTravelWatchdog();
+            return;
+        }
+
+        // A flip finished (or failed to emit 'flip') without chaining:
+        // continue toward the target, or fall back inside bookContinueTravel.
+        bookContinueTravel();
+    }, BOOK_TRAVEL_WATCHDOG_MS);
+}
+
+function bookBeginTravelStep() {
+    if (bookTravelTarget === null || !bookFlip) return false;
+
+    const target = bookTravelTarget;
+    const current = bookCurrentIndex();
+
+    if (current === target) {
+        bookCancelTravel();
+        bookSyncUI(current);
+        return true;
+    }
+
+    if (bookReducedMotion()) {
+        bookTravelFallbackTo(target);
+        return false;
+    }
+
+    if (bookIsAnimating()) {
+        bookScheduleTravelStep();
+        return false;
+    }
+
+    const maxAttempts = Math.max(8, bookPageDefs.length * 3 + 2);
+
+    if (bookTravelAttempts >= maxAttempts) {
+        bookTravelFallbackTo(target);
+        return false;
+    }
+
+    bookTravelAttempts += 1;
+    bookTravelWaitPolls = 0;
+
+    const started = bookStartAdjacentFlip(target > current ? 1 : -1);
+
+    if (!started) {
+        // Flip refused to start (state not read, boundary, vetoed corner):
+        // jump instantly so navigation never dead-ends.
+        bookTravelFallbackTo(target);
+        return false;
+    }
+
+    bookArmTravelWatchdog();
+    return true;
+}
+
+function bookContinueTravel() {
+    if (bookTravelTarget === null) return;
+
+    const target = bookTravelTarget;
+    const current = bookCurrentIndex();
+
+    if (current === target) {
+        bookCancelTravel();
+        bookSyncUI(current);
+        return;
+    }
+
+    if (bookReducedMotion()) {
+        bookTravelFallbackTo(target);
+        return;
+    }
+
+    if (bookIsAnimating()) {
+        bookTravelWaitPolls += 1;
+
+        if (bookTravelWaitPolls > 30) {
+            // Stuck mid-animation for well over one flip duration: stop
+            // chaining instead of polling forever. The in-flight flip (if
+            // it ever lands) still syncs the UI via the 'flip' handler.
+            bookCancelTravel();
+            return;
+        }
+
+        bookScheduleTravelStep();
+        return;
+    }
+
+    bookBeginTravelStep();
+}
+
+// Mirror the current page into the counter, tabs and prev/next buttons.
+// Safe with zero pages (counter shows 0 / 0, buttons disabled).
+function bookSyncUI(index) {
+    const total = bookPageDefs.length;
+
+    if (total === 0) {
+        bookIndex = 0;
+    } else {
+        bookIndex = Math.max(0, Math.min(index, total - 1));
+    }
+
+    if (bookPageDefs[bookIndex]) bookPageKey = bookPageDefs[bookIndex].key;
+
+    const countEl = document.getElementById('market-pagecount');
+    if (countEl) countEl.textContent = total ? `${bookIndex + 1} / ${total}` : '0 / 0';
+
+    const prevBtn = document.getElementById('market-prev');
+    if (prevBtn) prevBtn.disabled = bookIndex <= 0;
+
+    const nextBtn = document.getElementById('market-next');
+    if (nextBtn) nextBtn.disabled = bookIndex >= total - 1;
+
+    document.querySelectorAll('#market-tabs .book-tab').forEach((tab, i) => {
+        const active = i === bookIndex;
+        tab.classList.toggle('is-active', active);
+
+        if (active) tab.setAttribute('aria-current', 'true');
+        else tab.removeAttribute('aria-current');
+    });
+}
+
+function bookRenderTabs() {
+    const tabsEl = document.getElementById('market-tabs');
+    if (!tabsEl) return;
+
+    tabsEl.innerHTML = '';
+
+    bookPageDefs.forEach((def, i) => {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = 'book-tab' + (i === bookIndex ? ' is-active' : '');
+        tab.dataset.page = def.key;
+        tab.dataset.index = String(i);
+        tab.setAttribute('aria-label', def.label || def.key);
+
+        if (def.icon) {
+            const img = document.createElement('img');
+            img.src = `images/${def.icon}`;
+            img.alt = '';
+            tab.appendChild(img);
+        }
+
+        const label = document.createElement('span');
+        label.textContent = def.label || def.key;
+        tab.appendChild(label);
+        tabsEl.appendChild(tab);
+    });
+}
+
+// Only used if the vendored engine failed to load/init: stack the pages in
+// the host and show the current one, so tabs/arrows still work.
+function bookApplyFallback(pages, index) {
+    const host = document.getElementById('market-book');
+    if (!host) return;
+
+    bookFallback = true;
+    host.classList.add('book-stf--fallback');
+    host.innerHTML = '';
+
+    pages.forEach((pageEl, i) => {
+        pageEl.classList.toggle('hidden', i !== index);
+        host.appendChild(pageEl);
+    });
+}
+
+function bookTrackRealPages(pages) {
+    if (!pages) return;
+
+    pages.forEach(function (pageEl) {
+        if (pageEl) bookRealPages.add(pageEl);
+    });
+}
+
+// Forward flips turn a temporary clone of the current page (StPageFlip's
+// HTMLPage.newTemporaryCopy: cloneNode(true) appended to the page parent,
+// then clipped/rotated as the flipping sheet, and removed again by
+// hideTemporaryCopy at rest). Unblanked, the folded-over side of that single
+// sheet re-shows the current page's front content -- the duplicate text the
+// user saw mid-drag. Watch the book host and blank any appended .book-page
+// that is not a real page: its contents become a single .book-back slot
+// holding only the dockadev ink stamp printed bottom-center, while the
+// clone keeps its crop-<key> class / --crop-tone so the torn sheet and
+// coloured stripe in paper.css still render as the cream backside. Real pages
+// (bookRealPages) and the backward path -- which flips the real previous
+// page, no clone -- are left untouched. Installed once per host; the host
+// lives for the resource, and updateFromHtml only refreshes bookRealPages.
+function bookInstallBackObserver() {
+    const host = document.getElementById('market-book');
+
+    if (!host) return;
+
+    if (bookBackObserver) {
+        if (bookBackObserverHost === host) return;
+        bookBackObserver.disconnect();
+        bookBackObserver = null;
+    }
+
+    if (typeof MutationObserver === 'undefined') return;
+
+    bookBackObserver = new MutationObserver(function (mutations) {
+        for (const mutation of mutations) {
+            for (const node of mutation.addedNodes) {
+                if (node.nodeType !== 1 || !(node instanceof HTMLElement)) continue;
+                if (!node.classList.contains('book-page')) continue;
+                if (bookRealPages.has(node)) continue;
+                if (node.classList.contains('book-page--back')) continue;
+
+                node.classList.add('book-page--back');
+                node.setAttribute('aria-hidden', 'true');
+                node.innerHTML = '<div class="book-back" aria-hidden="true"><span class="brand book-back-brand"><span class="brand-name">docka</span><span class="brand-dev">dev</span></span></div>';
+            }
+        }
+    });
+    bookBackObserver.observe(host, { childList: true, subtree: true });
+    bookBackObserverHost = host;
+}
+
+function bookShrinkCornerZone(flip) {
+    try {
+        if (!flip || typeof flip.getFlipController !== 'function') return;
+
+        const ctrl = flip.getFlipController();
+
+        if (!ctrl || typeof ctrl.isPointOnCorners !== 'function') return;
+
+        ctrl.isPointOnCorners = function (point) {
+            const rect = this.getBoundsRect();
+            const bookPos = this.render.convertToBook(point);
+            const s = Math.sqrt(rect.pageWidth * rect.pageWidth + rect.height * rect.height) / BOOK_CORNER_DIVISOR;
+
+            return bookPos.x > 0 && bookPos.y > 0 && bookPos.x < rect.width && bookPos.y < rect.height &&
+                (bookPos.x < s || bookPos.x > rect.width - s) &&
+                (bookPos.y < s || bookPos.y > rect.height - s);
+        };
+    } catch (err) {
+    }
+}
+
+function bookCreateFlip(targetIndex) {
+    const host = document.getElementById('market-book');
+
+    if (!host || !window.St || !window.St.PageFlip) return null;
+
+    const flip = new St.PageFlip(host, {
+        width: 426,
+        height: 272,
+        size: 'stretch',
+        minWidth: 260,
+        maxWidth: 426,
+        minHeight: 160,
+        maxHeight: 272,
+        usePortrait: true,
+        showCover: false,
+        // flippingTime must stay > 0 (the library rejects 0); 1ms is the
+        // instant turn used for reduced motion.
+        flippingTime: bookReducedMotion() ? 1 : 420,
+        drawShadow: true,
+        maxShadowOpacity: 0.35,
+        clickEventForward: true,
+        disableFlipByClick: true,
+        mobileScrollSupport: false,
+        startZIndex: 0,
+        autoSize: true,
+        swipeDistance: 30,
+        showPageCorners: true,
+        startPage: targetIndex,
+    });
+
+    bookShrinkCornerZone(flip);
+    bookInstallBackObserver();
+
+    // Portrait + showCover:false => the flip index is the page index (0-based).
+    flip.on('flip', function (event) {
+        const index = event && typeof event.data === 'number' ? event.data : flip.getCurrentPageIndex();
+        bookSyncUI(index);
+
+        // Chain multi-page travel one adjacent flip at a time. Deferred:
+        // 'flip' fires synchronously inside the turn completion, before the
+        // library sets state back to 'read', so starting the next flip here
+        // would be reset away by that completion tail.
+        if (bookTravelTarget !== null) {
+            if (index === bookTravelTarget) {
+                bookCancelTravel();
+            } else {
+                bookScheduleTravelStep();
+            }
+        }
+    });
+
+    flip.on('changeState', function (event) {
+        if (!event) return;
+
+        if (event.data === 'user_fold') {
+            // The user grabbed a corner themselves: a new user action, so
+            // any chained programmatic travel stops here.
+            bookCancelTravel();
+            return;
+        }
+
+        if (event.data !== 'read') return;
+
+        // A flip that finished while the market was closed must not swap
+        // pages against a hidden (zero-sized) host; the next open re-renders.
+        const container = document.getElementById('market-container');
+        if (container && container.classList.contains('hidden')) return;
+
+        if (bookPendingPages) {
+            const pending = bookPendingPages;
+            bookPendingPages = null;
+            // Prefer the page the flip just landed on (bookPageKey was
+            // synced by the 'flip' handler) over the page captured when
+            // the re-render was queued mid-flip.
+            const landedIndex = bookPageDefs.findIndex((def) => def.key === bookPageKey);
+            bookApplyPages(pending.pages, landedIndex >= 0 ? landedIndex : pending.index);
+        }
+
+        if (bookTravelTarget !== null && bookCurrentIndex() !== bookTravelTarget && !bookReducedMotion()) {
+            bookScheduleTravelStep();
+        }
+    });
+
+    flip.on('init', function () {
+        bookSyncUI(flip.getCurrentPageIndex());
+        flip.update();
+    });
+
+    return flip;
+}
+
+function bookApplyPages(pages, index) {
+    // Every load path (loadFromHTML, updateFromHtml, queued pending pages and
+    // the no-engine fallback) funnels through here, so register the real
+    // elements before the engine appends any of them to the book host.
+    bookTrackRealPages(pages);
+
+    if (!pages.length) {
+        bookSyncUI(index);
+        return;
+    }
+
+    if (bookFallback || !window.St || !window.St.PageFlip) {
+        bookApplyFallback(pages, index);
+        bookSyncUI(index);
+        return;
+    }
+
+    if (!bookFlip) {
+        bookFlip = bookCreateFlip(index);
+
+        if (!bookFlip) {
+            bookApplyFallback(pages, index);
+            bookSyncUI(index);
+            return;
+        }
+
+        try {
+            bookFlip.loadFromHTML(pages);
+        } catch (err) {
+            bookFlip = null;
+            bookApplyFallback(pages, index);
+            bookSyncUI(index);
+            return;
+        }
+
+        bookSyncUI(index);
+        if (typeof bookFlip.update === 'function') bookFlip.update();
+        return;
+    }
+
+    if (bookIsAnimating()) {
+        // Re-render landed mid-flip: hand the newest pages to the engine
+        // once it is back at rest instead of swapping pages under the
+        // in-flight animation (flushed by the changeState handler).
+        bookPendingPages = { pages: pages, index: index };
+        bookSyncUI(index);
+        return;
+    }
+
+    bookFlip.updateFromHtml(pages);
+
+    if (bookFlip.getCurrentPageIndex() !== index) bookFlip.turnToPage(index);
+
+    bookSyncUI(index);
+
+    if (typeof bookFlip.update === 'function') bookFlip.update();
+}
+
+function bookGoTo(targetIndex) {
+    if (!bookPageDefs.length) return;
+
+    const target = Math.max(0, Math.min(targetIndex, bookPageDefs.length - 1));
+    const current = bookCurrentIndex();
+
+    if (!bookFlip) {
+        bookCancelTravel();
+        if (target === current) return;
+
+        bookIndex = target;
+        document.querySelectorAll('#market-book > .book-page').forEach((pageEl, i) => {
+            pageEl.classList.toggle('hidden', i !== target);
+        });
+        bookSyncUI(target);
+        return;
+    }
+
+    // A corner drag in progress owns the book; nav clicks must not fight it.
+    if (bookFlipState() === 'user_fold') return;
+
+    if (bookIsAnimating()) {
+        // A programmatic flip is in flight: this click is the new user
+        // action and retargets the chain. The in-flight flip lands first,
+        // then the 'flip' handler continues toward the new target.
+        if (!bookReducedMotion()) {
+            bookTravelTarget = target;
+            bookTravelAttempts = 0;
+        }
+
+        return;
+    }
+
+    // A fresh navigation supersedes any pending chained travel.
+    bookCancelTravel();
+
+    if (target === current) return;
+
+    if (bookReducedMotion()) {
+        bookFlip.turnToPage(target);
+        bookSyncUI(target);
+        return;
+    }
+
+    // Animated path for both single steps and multi-page jumps: record the
+    // final target and start exactly one adjacent flip now. Forward uses
+    // flipNext('bottom'); backward uses bookFlipPrevAnimated() (the
+    // flipPrev('bottom') portrait bypass documented there). Multi-page
+    // jumps chain from the 'flip' handler via bookTravelTarget.
+    bookTravelTarget = target;
+    bookTravelAttempts = 0;
+    bookBeginTravelStep();
+}
+
+function bookStep(dir) {
+    bookGoTo(bookCurrentIndex() + (dir === 'next' ? 1 : -1));
+}
+
+function bookWireNav() {
+    const prevBtn = document.getElementById('market-prev');
+
+    if (prevBtn && !prevBtn.dataset.bookWired) {
+        prevBtn.dataset.bookWired = '1';
+        prevBtn.addEventListener('click', function () {
+            bookStep('prev');
+        });
+    }
+
+    const nextBtn = document.getElementById('market-next');
+
+    if (nextBtn && !nextBtn.dataset.bookWired) {
+        nextBtn.dataset.bookWired = '1';
+        nextBtn.addEventListener('click', function () {
+            bookStep('next');
+        });
+    }
+
+    const tabsEl = document.getElementById('market-tabs');
+
+    if (tabsEl && !tabsEl.dataset.bookWired) {
+        tabsEl.dataset.bookWired = '1';
+        tabsEl.addEventListener('click', function (event) {
+            const tab = event.target.closest ? event.target.closest('.book-tab') : null;
+            if (!tab) return;
+            bookGoTo(parseInt(tab.dataset.index, 10) || 0);
+        });
+    }
 }
 
 function buildDetail(key, price, stock, detail) {
@@ -189,13 +864,13 @@ function buildDetail(key, price, stock, detail) {
                 `<span class="qty-price">${unitText}</span>` +
                 `<span class="qty-value">0</span>` +
                 (cratesEnabled()
-                    ? `<button class="ddev-btn ddev-btn--glass ddev-btn--sm crate-pack-btn sell-btn" data-quality="${p.q}" ${packDisabledFor(p, p.q) ? 'disabled' : ''}>${t('packCrate', cratesRequired())}</button>`
+                    ? `<button class="btn btn--muted btn--sm crate-pack-btn sell-btn" data-quality="${p.q}" ${packDisabledFor(p, p.q) ? 'disabled' : ''}>${t('packCrate', cratesRequired())}</button>`
                     : '') +
                 `</div>`;
         }).join('')}</div>`
         : '';
 
-    detail.className = `mc-detail ddev-card crop-${key}`;
+    detail.className = `mc-detail card crop-${key}`;
     detail.innerHTML = `
         <div class="mc-meta">
             <span>${t('marketColumnStock')} <b>${stock.total}</b></span>
@@ -206,8 +881,8 @@ function buildDetail(key, price, stock, detail) {
             <span class="mc-total">${t('marketTotal')} <b class="qty-total">$0</b></span>
             <div class="detail-actions">
                 ${stock.total > 0
-                    ? `<button class="ddev-btn ddev-btn--primary ddev-btn--sm sell-btn sell-all" data-units="${stock.total}">${btnInner(t('marketSellAll'))}</button>
-                       <button class="ddev-btn ddev-btn--aqua ddev-btn--sm sell-btn sell-picked" disabled>${btnInner(t('marketSellCount', 0))}</button>`
+                    ? `<button class="btn btn--primary btn--sm sell-btn sell-all" data-units="${stock.total}">${btnInner(t('marketSellAll'))}</button>
+                       <button class="btn btn--accent btn--sm sell-btn sell-picked" disabled>${btnInner(t('marketSellCount', 0))}</button>`
                     : `<span class="no-stock">${t('marketNoStock')}</span>`}
             </div>
         </div>
@@ -356,17 +1031,12 @@ function sell(crop, units, btn, quality) {
     animateSell(btn, postSell(payload));
 }
 
-function renderCrates() {
-    const el = document.getElementById('market-crates');
-    if (!el) return;
+function buildCratesPage() {
+    const el = document.createElement('div');
+    el.className = 'book-page mc-crates';
+    el.dataset.page = 'crates';
 
     const info = currentCrates;
-
-    if (!info || !info.enabled) {
-        el.classList.add('hidden');
-        el.innerHTML = '';
-        return;
-    }
 
     const rows = (info.crates || []).map((group) => {
         const price = currentPrices[group.crop];
@@ -379,22 +1049,22 @@ function renderCrates() {
             `<span class="mc-crate-name">${label} (${qualityLabel(group.quality)}) x${group.count}</span>` +
             `<span class="mc-crate-have">${group.have}</span>` +
             `<span class="mc-crate-price">$${payout}</span>` +
-            `<button class="ddev-btn ddev-btn--primary ddev-btn--sm sell-btn mc-crate-sell" data-crop="${group.crop}" data-quality="${group.quality}" data-count="${group.count}">${t('sellCrate')}</button>` +
+            `<button class="btn btn--primary btn--sm sell-btn mc-crate-sell" data-crop="${group.crop}" data-quality="${group.quality}" data-count="${group.count}">${t('sellCrate')}</button>` +
             `</div>`;
     }).join('');
 
+    // Class, not id: StPageFlip clones page content while a page turns, and
+    // a cloned id would duplicate it in the DOM during the flip.
     el.innerHTML =
         `<div class="mc-crates-head">` +
             `<span class="mc-crates-title">${t('cratesTitle')}</span>` +
             `<span class="mc-crates-empty">${t('emptyCrates')}: <b>${info.emptyCount || 0}</b></span>` +
-            `<button class="ddev-btn ddev-btn--glass ddev-btn--sm sell-btn" id="buy-crate-btn">${t('buyEmptyCrate')} ($${info.emptyPrice || 0})</button>` +
+            `<button class="btn btn--muted btn--sm sell-btn buy-crate-btn">${t('buyEmptyCrate')} ($${info.emptyPrice || 0})</button>` +
         `</div>` +
         (rows ? `<div class="mc-crate-rows">${rows}</div>` : '') +
         `<div class="mc-crates-hint">${t('cratesHint', info.requiredCount || 10)}</div>`;
 
-    el.classList.remove('hidden');
-
-    const buyBtn = el.querySelector('#buy-crate-btn');
+    const buyBtn = el.querySelector('.buy-crate-btn');
     if (buyBtn) {
         buyBtn.addEventListener('click', function () {
             buyBtn.disabled = true;
@@ -412,18 +1082,20 @@ function renderCrates() {
             }).then(renderMarket);
         });
     });
+
+    return el;
 }
 
 function renderMarket() {
-    const list = document.getElementById('market-rows');
-    if (!list) return;
+    // Re-rendering cancels chained travel safely: the rebuilt pages keep
+    // the current page via bookPageKey and nothing stays half-flipping.
+    bookCancelTravel();
 
-    hideDetail();
-    list.innerHTML = '';
+    const host = document.getElementById('market-book');
+    if (!host) return;
 
-    const wrapper = document.createElement('div');
-    wrapper.className = 'market-products-card';
-
+    const pages = [];
+    const defs = [];
     const order = currentFocus ? [currentFocus] : ['apple', 'tomato', 'corn', 'orange'];
 
     for (const key of order) {
@@ -435,14 +1107,14 @@ function renderMarket() {
 
         const priceClass = price.price > price.basePrice ? 'price-up'
             : price.price < price.basePrice ? 'price-down' : '';
-
         const changePct = Math.round((price.change || 0) * 10) / 10;
         const prevPrice = price.previousPrice !== undefined ? price.previousPrice : price.price;
         const changeCls = changePct > 0 ? 'up' : changePct < 0 ? 'down' : '';
         const changeText = (changePct > 0 ? '+' : '') + changePct.toFixed(1) + '%';
 
         const card = document.createElement('div');
-        card.className = `market-product crop-${key}`;
+        card.className = `market-product book-page crop-${key}`;
+        card.dataset.page = key;
 
         card.innerHTML = `
             <div class="mc-head">
@@ -461,25 +1133,42 @@ function renderMarket() {
 
         buildDetail(key, price, stock, card.querySelector('.mc-body'));
 
-        wrapper.appendChild(card);
+        pages.push(card);
+        defs.push({ key: key, label: price.label, icon: price.icon || key + '.png' });
     }
 
-    list.appendChild(wrapper);
+    if (cratesEnabled()) {
+        pages.push(buildCratesPage());
+        defs.push({ key: 'crates', label: t('cratesTitle'), icon: null });
+    }
 
-    renderCrates();
+    bookPageDefs = defs;
+
+    const found = defs.findIndex((def) => def.key === bookPageKey);
+    const index = found >= 0 ? found : Math.max(0, Math.min(bookIndex, defs.length - 1));
+
+    bookIndex = index;
+    bookRenderTabs();
+    bookApplyPages(pages, index);
+    bookSyncUI(index);
 }
 
-const marketDetailEl = document.getElementById('market-detail');
+bookWireNav();
 
-if (marketDetailEl) {
-    marketDetailEl.addEventListener('mouseenter', function () {
-        clearTimeout(detailTimer);
-    });
+window.addEventListener('keydown', function (event) {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
 
-    marketDetailEl.addEventListener('mouseleave', function () {
-        detailTimer = setTimeout(hideDetail, 160);
-    });
-}
+    const container = document.getElementById('market-container');
+    if (!container || container.classList.contains('hidden')) return;
+
+    const target = event.target;
+    const tag = target && target.tagName ? target.tagName : '';
+
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
+
+    event.preventDefault();
+    bookStep(event.key === 'ArrowRight' ? 'next' : 'prev');
+});
 
 window.addEventListener('message', function (event) {
     const data = event.data;
@@ -490,7 +1179,7 @@ window.addEventListener('message', function (event) {
     } else if (data.action === 'updatePrices') {
         updatePrices(data.prices, data.stock, data.progress, data.crates);
     } else if (data.action === 'closeMarket') {
-        hideDetail();
+        bookCancelTravel();
         document.getElementById('market-container').classList.add('hidden');
     document.getElementById('market-container').setAttribute('aria-hidden', 'true');
     }

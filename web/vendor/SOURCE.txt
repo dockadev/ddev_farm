@@ -1,0 +1,12 @@
+StPageFlip (page-flip) — vendored browser bundle for the market booklet.
+
+Package: page-flip@2.0.7 (MIT, Nodlik)
+File: page-flip.browser.js
+Source URL: https://unpkg.com/page-flip@2.0.7/dist/js/page-flip.browser.js
+SHA-256: bbaca0bbef57a22bb66a3fc69d67baf9a17fb9a9c89ec9ed35e2b91abe4bd1e7
+Size: 44058 bytes
+Licence: StPageFlip-LICENSE.txt (MIT, Copyright (c) 2020 Nodlik) in this folder
+
+The bundle exposes the UMD global `St` (`St.PageFlip`) and is loaded before
+js/market.js. It is the only file from this package listed in fxmanifest.lua;
+the licence and this note stay in the folder for attribution only.

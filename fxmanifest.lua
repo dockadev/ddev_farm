@@ -7,7 +7,7 @@ lua54 'yes'
 name 'ddev_farm'
 description 'Farming, harvest minigames and a live supply/demand market'
 author 'dockadev'
-version '1.2.0'
+version '1.2.1'
 
 shared_scripts {
     '@ox_lib/init.lua',
@@ -57,14 +57,12 @@ server_scripts {
 ui_page 'web/index.html'
 
 files {
-    'web/ui-kit/tokens.css',
-    'web/ui-kit/ui-kit.css',
-    'web/ui-kit/ui-kit.js',
-    'web/ui-kit/fonts/bebas-neue-latin-400.woff2',
-    'web/ui-kit/fonts/manrope-latin-400.woff2',
-    'web/ui-kit/fonts/manrope-latin-600.woff2',
-    'web/ui-kit/fonts/manrope-latin-800.woff2',
     'web/index.html',
+    'web/theme/paper.css',
+    'web/theme/textures/crumple-a.jpg',
+    'web/theme/fonts/ChakraPetch-Regular.ttf',
+    'web/theme/fonts/ChakraPetch-SemiBold.ttf',
+    'web/theme/fonts/ChakraPetch-Bold.ttf',
     'web/css/style.css',
     'web/css/farm.css',
     'web/css/marker.css',
@@ -73,6 +71,7 @@ files {
     'web/js/progress.js',
     'web/js/skillcheck.js',
     'web/js/market.js',
+    'web/vendor/page-flip.browser.js',
     'web/js/hud.js',
     'web/js/marker.js',
     'web/js/admin-i18n.js',

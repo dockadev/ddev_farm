@@ -1,11 +1,11 @@
 const CROP_COLORS = {
-    apple: '#e63946',
-    tomato: '#f4511e',
-    corn: '#f2c14e',
-    orange: '#f39c12',
+    apple: '#8a3527',
+    tomato: '#b4542f',
+    corn: '#9a7b2c',
+    orange: '#b27d24',
 };
 
-const DEFAULT_ACCENT = '#e63946';
+const DEFAULT_ACCENT = '#8a3527';
 
 function applyCropAccent(crop) {
     const color = (crop && CROP_COLORS[crop]) || DEFAULT_ACCENT;

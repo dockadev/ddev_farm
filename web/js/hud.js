@@ -63,7 +63,7 @@ function showHint(data) {
         hintContainer.style.setProperty('--hint-accent', CROP_COLORS[crop]);
         hintContainer.classList.add('colored');
     } else {
-        hintContainer.style.setProperty('--hint-accent', '#ffffff');
+        hintContainer.style.setProperty('--hint-accent', '#8a3527');
         hintContainer.classList.remove('colored');
     }
 

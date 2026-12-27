@@ -1,0 +1,19 @@
+TornPaper-style torn-edge filter — attribution note.
+
+Technique adapted from: happy358/TornPaper
+Source URL: https://github.com/happy358/TornPaper
+Version referenced: v0.0.3
+Licence: MIT (upstream licence text is carried in the upstream repository).
+
+Only the SVG filter chain was adapted by hand: an inline
+<filter id="dp-torn-paper"> in web/index.html (feTurbulence +
+feDiffuseLighting lit paper grain, feGaussianBlur + feMorphology erode +
+feOffset + feDisplacementMap fibrous torn edge, composited and blended
+back over SourceGraphic). No upstream JS/CSS/TS is loaded from a CDN and
+no upstream code is vendored into this resource; the inline filter
+definition in web/index.html is the implementation.
+
+Applied in web/theme/paper.css to .paper::before (sheet) and
+.paper::after (crumple texture) only. Booklet pages (.book-page) are
+deliberately untouched. This note stays in the folder for attribution
+only and is not listed in fxmanifest.lua (same pattern as SOURCE.txt).

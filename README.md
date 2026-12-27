@@ -4,8 +4,8 @@ Farming and live market resource for FiveM (QBCore / QBX / ESX).
 Players harvest crops, sell to a dynamic market and level up their bargaining bonus.
 
 - Author: **dockadev**
-- Version: **1.2.0**
-- Price: **Free** — full source, no escrow, no obfuscation
+- Version: **1.2.1**
+- Price: **Free**, full source, no escrow, no obfuscation
 - Source: **https://github.com/dockadev/ddev_farm**
 - UI languages: **English, Türkçe, Deutsch, Français, Italiano, Español**
 
@@ -25,34 +25,38 @@ call anywhere in the code.
 | --- | --- |
 | ![Harvest Progress And Skill Check](screenshots/harvest.png) | ![Placement Tools](screenshots/tools-panel.png) |
 
-> UI previews rendered from the resource's NUI with sample data (Afterglow UI).
+| Market Page Flip |
+| --- |
+| ![Market Page Flip](screenshots/page-flip.gif) |
+
+> UI previews rendered from the resource's NUI with sample data (DDEV Paper UI).
 
 ## Features
 
-- **Two-stage harvest minigame** — a progress bar pauses at 25% and 75% for a timing
+- **Two-stage harvest minigame**, a progress bar pauses at 25% and 75% for a timing
   check; the number of successful checks decides the produce quality
   (Spoiled / Normal / Prime).
-- **Live supply & demand market** — prices move with real player sales, not with a
+- **Live supply & demand market**, prices move with real player sales, not with a
   fixed table. Dumping stock pushes the price down, an idle market drifts back to its
   base price automatically.
-- **Player progression** — lifetime harvests unlock levels, each level adds a bargaining
+- **Player progression**, lifetime harvests unlock levels, each level adds a bargaining
   bonus to your sell price.
-- **Streak combo** — consecutive successful skill-check stages build a streak shown in the
+- **Streak combo**, consecutive successful skill-check stages build a streak shown in the
   harvest UI; from `Config.Streak.minStreak` it can grant bonus yield or a quality upgrade.
   Canceling a harvest or idling too long breaks the streak.
-- **Crate packaging** — buy empty crates at the market, pack same-quality produce
+- **Crate packaging**, buy empty crates at the market, pack same-quality produce
   (default 10 units) into a single crate item and sell it in bulk with a payout
   multiplier and reduced price impact. Every value is tunable in `/farmadmin`.
-- **Nearest ripe plant finder** — the farm panel can point you to the closest
+- **Nearest ripe plant finder**, the farm panel can point you to the closest
   harvest-ready plant with a temporary route blip. Client-side only, no extra
   server load.
-- **No-restart node placement tool (`/farmplace`)** — place single nodes or draw lines
+- **No-restart node placement tool (`/farmplace`)**, place single nodes or draw lines
   with spacing, height and rotation control, then apply them in-game.
-- **In-game admin panel (`/farmadmin`)** — market, harvest, minigame, world, progression,
+- **In-game admin panel (`/farmadmin`)**, market, harvest, minigame, world, progression,
   tools, setup and language tabs. Everything is editable without touching a file.
-- **6 languages** — English, Turkish, German, French, Italian, Spanish (server-wide
+- **6 languages**, English, Turkish, German, French, Italian, Spanish (server-wide
   switchable from the admin panel).
-- **Server-side validation** — harvest limits, daily caps, sell caps, anti-dump damping
+- **Server-side validation**, harvest limits, daily caps, sell caps, anti-dump damping
   and inventory checks. Client events are never trusted.
 
 ---
@@ -158,7 +162,7 @@ skipped silently; everything else keeps working. You can also point
 
 Access is checked in this order:
 
-1. **ACE** — `group.admin` or `command` (`Config.Admin.aces`)
+1. **ACE**, `group.admin` or `command` (`Config.Admin.aces`)
 2. **Framework admin group**
    - QBX / QB: `PlayerData.group` is one of `admin`, `god`, `owner`, `superadmin`, `management`
    - ESX: `player.getGroup()` returns an admin group
@@ -180,7 +184,7 @@ If your staff uses a different ACE, add its name to `Config.Admin.aces`.
 1. Enable noclip or freecam yourself (the tool does not enable it).
 2. `/farmplace` → pick crop, mode, spacing, height and rotation → **Start Placement**.
 3. Place / draw the line, confirm with `E`, exit with `X`.
-4. `/farmadmin` → **Setup → Node Management → Apply Nodes** — nodes become active
+4. `/farmadmin` → **Setup → Node Management → Apply Nodes**, nodes become active
    immediately, no restart needed.
 5. Use the per-crop **Clear** button to reset a single crop.
 
@@ -201,7 +205,7 @@ Points are stored in the `ddev_farm_nodes` database table and applied automatica
 
 ### Language
 
-`Config.Locale = 'en'` — can also be changed in game from
+`Config.Locale = 'en'`, can also be changed in game from
 `/farmadmin → World → Interface Language` (a **server-wide** setting: it changes the
 language for every player).
 
@@ -211,8 +215,8 @@ language for every player).
 Config.SkillCheck.engine = 'custom' -- 'custom' | 'ox'
 ```
 
-- `custom` — the two-stage timing check shipped with the resource (default look)
-- `ox` — uses `lib.skillCheck` from ox_lib; difficulty and inputs come from `Config.SkillCheck.ox`
+- `custom`, the two-stage timing check shipped with the resource (default look)
+- `ox`, uses `lib.skillCheck` from ox_lib; difficulty and inputs come from `Config.SkillCheck.ox`
 
 ### Support Links
 
@@ -239,6 +243,17 @@ Leave `discord` empty to hide the link row. The link is shown in the admin sideb
 
 ## Changelog
 
+### 1.2.1
+
+Hey folks, this one is a fresh new look for ddev_farm. No config or database changes, just drop in the update and restart the resource.
+
+- New DDEV Paper look: panels now look like paper sheets with torn edges, warm ink text and dark green accents. The dockadev brand is in every header (Admin, Farm, Tools and Market) and printed on the market page backs.
+- Market flip book: grab a page corner to turn it, or use the tabs, arrows or arrow keys. Every crop has its own page, plus a page for crates, and pages turn both ways.
+- Harvesting is easier to read: your streak sits on its own little torn paper tag in the corner, coloured by the crop you are harvesting. The skill check line moves more clearly and the target band is easier to see.
+- Farm panel is tidier: Level Rewards are a simple plain text list now, and the switches show dark green when they are on.
+- Placement Tools steppers for spacing, height and rotation sit in the middle of the paper now.
+- Smoother on screen: the paper look is much lighter, so the market opens without the old FPS drop, the admin panel scrolls more smoothly, and the smaller corner grab area keeps buttons near the top corners easy to click. There is no scrollbar while you hold a page either.
+
 ### 1.2.0
 
 - Framework detection is now lazy: `ddev_farm` works even when ensured before the framework resource
@@ -254,11 +269,11 @@ Leave `discord` empty to hide the link row. The link is shown in the admin sideb
 - Startup diagnostics are off by default (enable with convar `ddev_bridge_diagnostics=1`)
 - Default skill check engine is back to the custom timing check shown in the feature list
 - New streak combo: successful stages build a streak shown in the harvest progress UI and can grant bonus yield/quality (`Config.Streak`)
-- **Brand-new Afterglow UI — the GTA VI-era glow-up**: every screen now wears the neon Miami-sunset look — frosted midnight-glass panels, sunset-gradient buttons, glowing aqua accents, silky rounded corners and bold GTA-style display numbers, with clean flat lists instead of clunky boxes. Covers the harvest bar, skill-check, hints, market, admin panel (incl. Tools & Setup pages), farm panel, placement tools and marker menu; the floating marker menu skips blur on purpose so it stays buttery-smooth while you move.
+- **Brand-new Afterglow UI, the GTA VI-era glow-up**: every screen now wears the neon Miami-sunset look, frosted midnight-glass panels, sunset-gradient buttons, glowing aqua accents, silky rounded corners and bold GTA-style display numbers, with clean flat lists instead of clunky boxes. Covers the harvest bar, skill-check, hints, market, admin panel (incl. Tools & Setup pages), farm panel, placement tools and marker menu; the floating marker menu skips blur on purpose so it stays buttery-smooth while you move.
 - Crop prop models that cannot be loaded (for example corn without the optional BzZz Addon Props pack) are reported once in the console and skipped instead of being retried; the other crops keep spawning normally
 - Placement tool: the Start Placement button now follows the selected crop color, with a contrast-safe text color on hover
 - Crate packaging: buy empty crates, pack same-quality produce into metadata crates and sell in bulk (`Config.Packaging`, editable in `/farmadmin` → Market)
-- The market NPC now opens the full Market panel directly when you press E (the old crop picker and small sell card were removed) — every crop's sale details and the crate packaging section are together in one place.
+- The market NPC now opens the full Market panel directly when you press E (the old crop picker and small sell card were removed), every crop's sale details and the crate packaging section are together in one place.
 - Nearest ripe plant finder in the farm panel with a temporary route blip (`Config.Finder`)
 
 ### 1.1.0
@@ -297,7 +312,7 @@ error.
 ## License
 
 Free to use, modify and run on your own server. The source is public so that it can be
-audited — that is a requirement for free releases on the Cfx.re forum.
+audited, that is a requirement for free releases on the Cfx.re forum.
 
 You may **not** resell this resource, re-upload it as your own work, or ship it inside a
 paid package. If you redistribute a modified version, keep this credit and link back to
